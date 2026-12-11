@@ -207,7 +207,7 @@
             '<div style="overflow: hidden;">' +
               '<p style="margin: 0; font-size: 13px; font-weight: 700; color: var(--home-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="' + escaparHtml(file.name) + '">' + escaparHtml(file.name) + '</p>' +
               '<p style="margin: 2px 0 0; font-size: 11px; color: ' + (excede ? '#e53935; font-weight: 700;' : 'var(--home-text-muted);') + '">' +
-                ext.toUpperCase() + ' &bull; ' + tamStr + (excede ? ' (Excede 15 MB)' : '') +
+                escaparHtml(ext.toUpperCase()) + ' &bull; ' + tamStr + (excede ? ' (Excede 15 MB)' : '') +
               '</p>' +
             '</div>' +
           '</div>' +
@@ -493,7 +493,7 @@
             '<img src="' + iconUrl + '" alt="" style="width: 28px; height: 28px; object-fit: contain; flex-shrink: 0;">' +
             '<div style="overflow: hidden;">' +
               '<p style="margin: 0; font-size: 13px; font-weight: 700; color: var(--home-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="' + escaparHtml(item.nombre) + '">' + escaparHtml(item.nombre) + '</p>' +
-              '<p style="margin: 2px 0 0; font-size: 11px; color: var(--home-text-muted);">' + ext.toUpperCase() + ' &bull; ' + tamStr + '</p>' +
+              '<p style="margin: 2px 0 0; font-size: 11px; color: var(--home-text-muted);">' + escaparHtml(ext.toUpperCase()) + ' &bull; ' + tamStr + '</p>' +
             '</div>' +
           '</div>' +
           '<button type="button" class="btn-remover-archivo" onclick="removerArchivoDrive(' + idx + ')" title="Quitar este archivo" style="background: transparent; border: none; cursor: pointer; color: var(--home-text-muted); padding: 4px;">' +

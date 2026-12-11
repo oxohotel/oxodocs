@@ -193,7 +193,7 @@
     if (hoteles.length) {
       html += '<p class="busqueda-grupo-titulo">Hoteles</p>';
       html += hoteles.map(function (h) {
-        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + h.idHotel + '" data-nombre-hotel="' + escaparHtml(h.nombre) + '">' +
+        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + escaparHtml(h.idHotel) + '" data-nombre-hotel="' + escaparHtml(h.nombre) + '">' +
           '<span class="busqueda-resultado-icon">' + ICONO_RESULTADO_HOTEL + '</span>' +
           '<span class="busqueda-resultado-textos"><span class="busqueda-resultado-nombre">' + escaparHtml(h.nombre) + '</span></span>' +
         '</button>';
@@ -203,7 +203,7 @@
     if (carpetas.length) {
       html += '<p class="busqueda-grupo-titulo">Carpetas</p>';
       html += carpetas.map(function (c) {
-        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + c.idHotel + '" data-nombre-hotel="' + escaparHtml(c.nombreHotel) + '" data-id-carpeta="' + (c.idCarpeta || '') + '">' +
+        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + escaparHtml(c.idHotel) + '" data-nombre-hotel="' + escaparHtml(c.nombreHotel) + '" data-id-carpeta="' + escaparHtml(c.idCarpeta || '') + '">' +
           '<span class="busqueda-resultado-icon">' + ICONO_RESULTADO_CARPETA + '</span>' +
           '<span class="busqueda-resultado-textos">' +
             '<span class="busqueda-resultado-nombre">' + escaparHtml(c.nombre) + '</span>' +

@@ -44,7 +44,7 @@
   function construirTarjetaApartado(recurso, extraHtmlDerecha) {
     const claseIcono = recurso.tipoRecurso === 'Carpeta' ? 'doc-icon-folder' : '';
     return (
-      '<div class="doc-item apartado-item" data-tipo="' + recurso.tipoRecurso + '" data-id="' + recurso.idRecurso + '">' +
+      '<div class="doc-item apartado-item" data-tipo="' + escaparHtml(recurso.tipoRecurso) + '" data-id="' + escaparHtml(recurso.idRecurso) + '">' +
         '<span class="doc-icon ' + claseIcono + '">' + iconoParaRecurso_(recurso) + '</span>' +
         '<div class="doc-info">' +
           '<p class="doc-title">' + escaparHtml(recurso.nombre) + '</p>' +

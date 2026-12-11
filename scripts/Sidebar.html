@@ -276,7 +276,7 @@
 
       submenu.innerHTML = modulo.hoteles.map(function (hotel) {
         const nombreSeguro = escaparHtml(hotel.nombre);
-        return '<button class="sidebar-subitem btn-hotel-carpetas" data-hotel-id="' + hotel.idHotel + '" data-hotel-nombre="' + nombreSeguro + '">' + nombreSeguro + '</button>';
+        return '<button class="sidebar-subitem btn-hotel-carpetas" data-hotel-id="' + escaparHtml(hotel.idHotel) + '" data-hotel-nombre="' + nombreSeguro + '">' + nombreSeguro + '</button>';
       }).join("");
 
       // Agregar event listeners a los botones de hoteles
@@ -312,9 +312,17 @@
     if (typeof refrescarPanelGestionHoteles_ === 'function') refrescarPanelGestionHoteles_();
   }
 
+  /** Escapa un texto para meterlo en HTML: sirve tanto como contenido de una etiqueta como dentro de un atributo con comillas
+   *  (por eso también escapa " y '). Todo dato que venga del servidor o de una persona debe pasar por aquí antes de ir a innerHTML. */
   function escaparHtml(texto) {
-    const contenedor = document.createElement("div");
-    contenedor.textContent = texto == null ? "" : String(texto);
-    return contenedor.innerHTML;
+    return String(texto == null ? "" : texto).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /** Devuelve la dirección solo si es https://; si no, "#". Evita que un href/src ejecute código (javascript:) o cargue algo raro. */
+  function urlHttpsSegura_(url) {
+    const t = String(url == null ? "" : url).trim();
+    return /^https:\/\//i.test(t) ? t : "#";
   }
 </script>

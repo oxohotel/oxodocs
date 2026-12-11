@@ -254,11 +254,11 @@
       const areaInfo = obtenerDetallesArea(carpeta.nombre);
 
       return `
-        <div class="carpeta-card ${claseVista}" data-carpeta-id="${carpeta.id}">
+        <div class="carpeta-card ${claseVista}" data-carpeta-id="${escaparHtml(carpeta.id)}">
           <div class="area-emblem">
             ${areaInfo.svg}
           </div>
-          <div class="carpeta-nombre">${carpeta.nombre}</div>
+          <div class="carpeta-nombre">${escaparHtml(carpeta.nombre)}</div>
           <div class="area-tag-badge">${areaInfo.badge}</div>
           <div class="carpeta-col-elementos">${cantidad} elemento${cantidad === 1 ? '' : 's'}</div>
           <div class="carpeta-col-tamano">${tamanoTexto}</div>
@@ -381,7 +381,7 @@
       grid.innerHTML = `
         <div class="carpetas-vacia">
           <h3>Error al cargar</h3>
-          <p>${mensaje}</p>
+          <p>${escaparHtml(mensaje)}</p>
         </div>
       `;
     }

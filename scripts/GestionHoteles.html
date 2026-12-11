@@ -60,7 +60,7 @@
       var hoteles = (m.hoteles || []);
       var filas = hoteles.length ? hoteles.map(function (h) {
         return (
-          '<div class="gh-hotel" data-id-hotel="' + h.idHotel + '">' +
+          '<div class="gh-hotel" data-id-hotel="' + escaparHtml(h.idHotel) + '">' +
             '<div class="gh-hotel-fila">' +
               '<span class="gh-hotel-nombre">' + escaparHtml(h.nombre) + '</span>' +
               '<span class="gh-acciones">' +

@@ -206,7 +206,7 @@
     const contenedor = document.getElementById(idSeccion);
     if (contenedor) {
       contenedor.querySelectorAll("[data-widget-contenido]").forEach(function (el) {
-        el.innerHTML = '<p class="apartado-widget-vacio">' + (mensaje || 'No se pudo cargar la información.') + '</p>';
+        el.innerHTML = '<p class="apartado-widget-vacio">' + escaparHtml(mensaje || 'No se pudo cargar la información.') + '</p>';
       });
     }
     revelarWidget(idSeccion);

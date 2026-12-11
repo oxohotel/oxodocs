@@ -185,7 +185,7 @@ function generarVistaPrincipal_() {
   let textoGrupo = 'Seleccionar...';
   if (estadoPermisos_.grupoSeleccionado) {
     const g = estadoPermisos_.misGrupos.find(g => g.id === estadoPermisos_.grupoSeleccionado);
-    if (g) textoGrupo = g.nombre;
+    if (g) textoGrupo = escaparHtml(g.nombre);
   }
 
   return `
@@ -273,15 +273,15 @@ function generarVistaExcluidos_() {
 
 function generarVistaGrupos_() {
   const gruposHtml = estadoPermisos_.misGrupos.map(g => `
-    <div class="item-grupo" data-id="${g.id}" style="display:flex;align-items:center;padding:14px;border:1px solid ${estadoPermisos_.grupoSeleccionado === g.id ? '#C1952B' : '#e0e0e0'};border-radius:8px;margin-bottom:10px;cursor:pointer;background:${estadoPermisos_.grupoSeleccionado === g.id ? 'rgba(193,149,43,0.05)' : '#fff'};transition:all 0.2s;">
+    <div class="item-grupo" data-id="${escaparHtml(g.id)}" style="display:flex;align-items:center;padding:14px;border:1px solid ${estadoPermisos_.grupoSeleccionado === g.id ? '#C1952B' : '#e0e0e0'};border-radius:8px;margin-bottom:10px;cursor:pointer;background:${estadoPermisos_.grupoSeleccionado === g.id ? 'rgba(193,149,43,0.05)' : '#fff'};transition:all 0.2s;">
       <div style="width:20px;height:20px;border-radius:50%;border:2px solid ${estadoPermisos_.grupoSeleccionado === g.id ? '#C1952B' : '#dadce0'};margin-right:16px;display:flex;align-items:center;justify-content:center;">
         ${estadoPermisos_.grupoSeleccionado === g.id ? '<div style="width:10px;height:10px;background:#C1952B;border-radius:50%;"></div>' : ''}
       </div>
       <div style="flex:1;">
-        <div style="font-weight:600;color:#202124;font-size:15px;">${g.nombre}</div>
+        <div style="font-weight:600;color:#202124;font-size:15px;">${escaparHtml(g.nombre)}</div>
         <div style="font-size:12px;color:#5f6368;">${g.integrantes.length} integrantes</div>
       </div>
-      <button class="btn-eliminar-grupo" data-id="${g.id}" style="background:none;border:none;color:#d93025;cursor:pointer;padding:8px;border-radius:4px;" title="Eliminar grupo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+      <button class="btn-eliminar-grupo" data-id="${escaparHtml(g.id)}" style="background:none;border:none;color:#d93025;cursor:pointer;padding:8px;border-radius:4px;" title="Eliminar grupo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
     </div>
   `).join('');
 
@@ -317,7 +317,7 @@ function generarVistaCrearGrupo_() {
     </div>
     <div style="padding:20px 24px;">
       <label style="display:block;font-size:13px;font-weight:600;color:#333;margin-bottom:8px;">Nombre del grupo</label>
-      <input type="text" id="inputNombreGrupo" value="${estadoPermisos_.nuevoGrupo.nombre}" placeholder="Ej: Equipo Directivo, Finanzas..." style="width:100%;padding:12px 14px;border:1px solid #dadce0;border-radius:8px;font-size:14px;box-sizing:border-box;outline:none;margin-bottom:16px;">
+      <input type="text" id="inputNombreGrupo" value="${escaparHtml(estadoPermisos_.nuevoGrupo.nombre)}" placeholder="Ej: Equipo Directivo, Finanzas..." style="width:100%;padding:12px 14px;border:1px solid #dadce0;border-radius:8px;font-size:14px;box-sizing:border-box;outline:none;margin-bottom:16px;">
       
       <label style="display:block;font-size:13px;font-weight:600;color:#333;margin-bottom:8px;">Integrantes (quiénes SI pueden ver)</label>
       <input type="text" class="input-buscador-grupo" placeholder="🔍 Buscar usuarios..." style="width:100%;padding:10px 14px;border:1px solid #dadce0;border-radius:8px;font-size:13px;box-sizing:border-box;outline:none;margin-bottom:12px;">
@@ -350,10 +350,10 @@ function renderizarListaExcluidos_() {
     const seleccionado = estadoPermisos_.usuariosExcluidos.includes(u.id);
     return `
       <label style="display:flex;align-items:center;padding:10px;border-radius:8px;cursor:pointer;transition:background 0.2s;margin-bottom:4px;" onmouseover="this.style.background='#f0f0f0';" onmouseout="this.style.background='transparent';">
-        <input type="checkbox" class="check-excluir" value="${u.id}" ${seleccionado ? 'checked' : ''} style="width:18px;height:18px;margin-right:14px;accent-color:#d93025;">
+        <input type="checkbox" class="check-excluir" value="${escaparHtml(u.id)}" ${seleccionado ? 'checked' : ''} style="width:18px;height:18px;margin-right:14px;accent-color:#d93025;">
         <div>
-          <div style="font-weight:500;color:#202124;font-size:14px;">${u.nombre}</div>
-          <div style="font-size:12px;color:#5f6368;">${u.email}</div>
+          <div style="font-weight:500;color:#202124;font-size:14px;">${escaparHtml(u.nombre)}</div>
+          <div style="font-size:12px;color:#5f6368;">${escaparHtml(u.email)}</div>
         </div>
       </label>
     `;
@@ -389,10 +389,10 @@ function renderizarListaCrearGrupo_() {
     const seleccionado = estadoPermisos_.nuevoGrupo.integrantes.includes(u.id);
     return `
       <label style="display:flex;align-items:center;padding:10px;border-radius:8px;cursor:pointer;transition:background 0.2s;margin-bottom:4px;" onmouseover="this.style.background='#f0f0f0';" onmouseout="this.style.background='transparent';">
-        <input type="checkbox" class="check-integrante" value="${u.id}" ${seleccionado ? 'checked' : ''} style="width:18px;height:18px;margin-right:14px;accent-color:#0F9D58;">
+        <input type="checkbox" class="check-integrante" value="${escaparHtml(u.id)}" ${seleccionado ? 'checked' : ''} style="width:18px;height:18px;margin-right:14px;accent-color:#0F9D58;">
         <div>
-          <div style="font-weight:500;color:#202124;font-size:14px;">${u.nombre}</div>
-          <div style="font-size:12px;color:#5f6368;">${u.email}</div>
+          <div style="font-weight:500;color:#202124;font-size:14px;">${escaparHtml(u.nombre)}</div>
+          <div style="font-size:12px;color:#5f6368;">${escaparHtml(u.email)}</div>
         </div>
       </label>
     `;
@@ -704,7 +704,7 @@ function confirmarYCalcularPermisos_() {
       if (opcion === 'nadie') msg = '🔒 Privado (Solo tú)';
       else if (opcion === 'grupo') {
         const nomGrp = estadoPermisos_.misGrupos.find(x => x.id === estadoPermisos_.grupoSeleccionado)?.nombre;
-        msg = `👥 Solo el grupo: ${nomGrp}`;
+        msg = `👥 Solo el grupo: ${escaparHtml(nomGrp)}`;
       }
       else msg = `⚠️ ${idsRestringidosFinal.length} usuario(s) bloqueado(s)`;
 
@@ -755,7 +755,7 @@ function mostrarModalSinPermisos_(razon) {
   modal.innerHTML = `
     <div style="font-size:48px;margin-bottom:16px;">🔒</div>
     <h3 style="margin:0 0 12px 0;color:#333;font-size:18px;font-weight:600;">Acceso Denegado</h3>
-    <p style="margin:0 0 20px 0;color:#666;font-size:14px;">${razon}</p>
+    <p style="margin:0 0 20px 0;color:#666;font-size:14px;">${escaparHtml(razon)}</p>
     <button id="btnCerrarSinPermisos" style="padding:10px 24px;background:#C1952B;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Entendido</button>
   `;
 

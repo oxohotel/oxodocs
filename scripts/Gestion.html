@@ -53,10 +53,10 @@
     if (!sesionPuede('Gestionar_Hoteles_Carpetas')) return '';
     return (
       '<span class="gestion-grupo">' +
-      '<button type="button" class="btn-gestion-carpeta" data-accion="renombrar" data-id-carpeta="' + idCarpeta + '" title="Renombrar">' +
+      '<button type="button" class="btn-gestion-carpeta" data-accion="renombrar" data-id-carpeta="' + escaparHtml(idCarpeta) + '" title="Renombrar">' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>' +
       '</button>' +
-      '<button type="button" class="btn-gestion-carpeta btn-gestion-peligro" data-accion="eliminar" data-id-carpeta="' + idCarpeta + '" title="Eliminar">' +
+      '<button type="button" class="btn-gestion-carpeta btn-gestion-peligro" data-accion="eliminar" data-id-carpeta="' + escaparHtml(idCarpeta) + '" title="Eliminar">' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
       '</button>' +
       '</span>'
@@ -172,7 +172,7 @@
     const autorizado = esAdmin || esPropietario;
 
     if (autorizado || sesionPuede('Editar_Documentos')) {
-      html += '<button type="button" class="btn-gestion-carpeta" data-accion="renombrar-archivo" data-id-archivo="' + archivo.id + '" title="Renombrar">' +
+      html += '<button type="button" class="btn-gestion-carpeta" data-accion="renombrar-archivo" data-id-archivo="' + escaparHtml(archivo.id) + '" title="Renombrar">' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>' +
       '</button>';
     }
@@ -180,14 +180,14 @@
     // Botón de Privacidad (candado): solo un Superadministrador (rol 3) o quien subió el archivo; un administrador (rol 2) que no lo subió, no
     // (el servidor lo vuelve a comprobar)
     if (sesionPuede('Gestionar_Roles') || esPropietario) {
-      html += '<button type="button" class="btn-gestion-carpeta" data-accion="privacidad-archivo" data-id-archivo="' + archivo.id + '" title="Privacidad">' +
+      html += '<button type="button" class="btn-gestion-carpeta" data-accion="privacidad-archivo" data-id-archivo="' + escaparHtml(archivo.id) + '" title="Privacidad">' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' +
       '</button>';
     }
 
     // Eliminar es solo de Administrador y Superadministrador (el servidor lo vuelve a comprobar)
     if (esAdmin) {
-      html += '<button type="button" class="btn-gestion-carpeta btn-gestion-peligro" data-accion="eliminar-archivo" data-id-archivo="' + archivo.id + '" title="Eliminar">' +
+      html += '<button type="button" class="btn-gestion-carpeta btn-gestion-peligro" data-accion="eliminar-archivo" data-id-archivo="' + escaparHtml(archivo.id) + '" title="Eliminar">' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
       '</button>';
     }
