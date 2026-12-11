@@ -23,17 +23,19 @@
   function cerrarOverlayAviso_(id) {
     if (typeof escrituraEnCursoBloquea_ === "function" && escrituraEnCursoBloquea_()) return;
     const o = document.getElementById(id);
-    if (o) o.remove();
+    if (o) cerrarDialogo_(o, { quitar: true, ya: true });
   }
 
   function crearOverlayAviso_(id, ancho) {
     cerrarOverlayAviso_(id);
-    const overlay = document.createElement("div");
+    const overlay = document.createElement("dialog");
     overlay.id = id;
     overlay.className = "aviso-overlay";
     overlay.innerHTML = '<div class="aviso-modal" role="dialog" aria-modal="true" style="max-width:' + (ancho || 640) + 'px"></div>';
     overlay.addEventListener("mousedown", function (e) { if (e.target === overlay) cerrarOverlayAviso_(id); });
+    enlazarCierreNativo_(overlay, function () { cerrarOverlayAviso_(id); });
     document.body.appendChild(overlay);
+    abrirDialogo_(overlay);
     return overlay.querySelector(".aviso-modal");
   }
 

@@ -1,8 +1,12 @@
 <style>
 .notification {
   position: fixed;
-  top: 24px;
-  right: 24px;
+  /* popover: queda por encima de cualquier <dialog> abierto (capa superior); se anulan sus márgenes por defecto */
+  inset: 24px 24px auto auto;
+  margin: 0;
+  overflow: visible;
+  width: auto;
+  height: auto;
   padding: 14px 22px;
   border-radius: 14px;
   font-size: 13px;

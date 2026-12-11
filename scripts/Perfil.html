@@ -90,6 +90,11 @@
     if (btnGuardarNotificaciones) {
       btnGuardarNotificaciones.addEventListener('click', guardarNotificaciones);
     }
+
+    // Escape (evento nativo "cancel" del <dialog>) cierra igual que la X, respetando una escritura en curso
+    [modalEditarPerfil, modalContrasena, modalNotificaciones].forEach(function (m) {
+      if (m) enlazarCierreNativo_(m, function () { cerrarModal(m); });
+    });
   }
 
   function cargarDatosPerfil() {
@@ -139,8 +144,7 @@
   function abrirModalEditarPerfil() {
     const modal = document.getElementById('modalEditarPerfil');
     if (modal) {
-      modal.style.display = 'flex';
-      modal.classList.add('active');
+      abrirDialogo_(modal);
     }
   }
 
@@ -188,8 +192,7 @@
   function abrirModalCambiarContrasena() {
     const modal = document.getElementById('modalCambiarContrasena');
     if (modal) {
-      modal.style.display = 'flex';
-      modal.classList.add('active');
+      abrirDialogo_(modal);
       limpiarCamposContrasena();
     }
   }
@@ -248,8 +251,7 @@
   function abrirModalNotificaciones() {
     const modal = document.getElementById('modalNotificaciones');
     if (modal) {
-      modal.style.display = 'flex';
-      modal.classList.add('active');
+      abrirDialogo_(modal);
       cargarPreferenciasNotificaciones();
     }
   }
@@ -302,12 +304,7 @@
 
   function cerrarModal(modal) {
     if (escrituraEnCursoBloquea_()) return;
-    if (modal) {
-      modal.classList.remove('active');
-      setTimeout(() => {
-        modal.style.display = 'none';
-      }, 300);
-    }
+    if (modal) cerrarDialogo_(modal);
   }
 
   function volverDelPerfil() {

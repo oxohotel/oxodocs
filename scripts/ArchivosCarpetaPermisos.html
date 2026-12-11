@@ -142,9 +142,10 @@ function abrirSelectorPermisosExistente(archivo) {
 function renderizarModalPermisos_() {
   let overlay = document.getElementById('overlayPermisosArchivo');
   if (!overlay) {
-    overlay = document.createElement('div');
+    overlay = document.createElement('dialog');
     overlay.id = 'overlayPermisosArchivo';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10001;backdrop-filter:blur(2px);';
+    overlay.className = 'dialogo-pleno';
+    enlazarCierreNativo_(overlay, cerrarModalPermisos_);
     
     const modal = document.createElement('div');
     modal.id = 'modalPermisosContent';
@@ -152,6 +153,7 @@ function renderizarModalPermisos_() {
     
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
+    abrirDialogo_(overlay);
   }
 
   const modal = document.getElementById('modalPermisosContent');
@@ -739,15 +741,15 @@ function cerrarModalPermisos_() {
   estadoPermisos_.archivoEdicion = null;
   estadoPermisos_.nombreArchivoEdicion = '';
   const overlay = document.getElementById('overlayPermisosArchivo');
-  if (overlay) overlay.remove();
+  if (overlay) cerrarDialogo_(overlay, { quitar: true, ya: true });
 }
 
 /**
  * Muestra modal cuando el usuario no tiene permisos (para ArchivosRender / Google Picker UI)
  */
 function mostrarModalSinPermisos_(razon) {
-  const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000;';
+  const overlay = document.createElement('dialog');
+  overlay.className = 'dialogo-pleno';
 
   const modal = document.createElement('div');
   modal.style.cssText = 'background:white;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.2);padding:32px;max-width:400px;text-align:center;';
@@ -761,9 +763,11 @@ function mostrarModalSinPermisos_(razon) {
 
   overlay.appendChild(modal);
   document.body.appendChild(overlay);
+  abrirDialogo_(overlay);
 
   document.getElementById('btnCerrarSinPermisos').addEventListener('click', function() {
-    overlay.remove();
+    cerrarDialogo_(overlay, { quitar: true, ya: true });
   });
+  overlay.addEventListener('close', function () { overlay.remove(); });
 }
 </script>

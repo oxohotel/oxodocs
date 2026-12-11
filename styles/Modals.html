@@ -24,6 +24,79 @@
   pointer-events: auto;
 }
 
+/* <dialog> / popover: mismo aspecto que el overlay de siempre. El velo oscuro y el desenfoque pasan a ::backdrop
+   (el dialog queda transparente para no oscurecer dos veces) y se anulan los estilos por defecto del navegador. */
+dialog.modal-overlay,
+.modal-overlay[popover] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  color: inherit;
+}
+
+dialog.modal-overlay {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+dialog.modal-overlay:not([open]) {
+  display: none;
+}
+
+dialog.modal-overlay::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+dialog.modal-overlay.active::backdrop {
+  opacity: 1;
+}
+
+dialog.aviso-overlay,
+dialog.dialogo-pleno {
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+}
+
+dialog.aviso-overlay:not([open]),
+dialog.dialogo-pleno:not([open]) {
+  display: none;
+}
+
+dialog.aviso-overlay[open],
+dialog.dialogo-pleno[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+dialog.aviso-overlay::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+dialog.dialogo-pleno::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
+
 .modal-content {
   background: var(--home-card-bg);
   border: 1px solid var(--home-border);

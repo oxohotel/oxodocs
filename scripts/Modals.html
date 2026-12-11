@@ -1,13 +1,66 @@
 <script>
   // ==================== MODALES Y NOTIFICACIONES ====================
+  /** Pone el elemento en la capa superior del navegador (por encima de cualquier <dialog> abierto) si hay soporte. */
+  function mostrarEnCapaSuperior_(el) {
+    if (!el || typeof el.showPopover !== "function") return;
+    try {
+      if (el.matches(":popover-open")) el.hidePopover();
+      el.showPopover();
+    } catch (e) { /* sin soporte: queda con su z-index normal */ }
+  }
+
+  function ocultarDeCapaSuperior_(el) {
+    if (!el || typeof el.hidePopover !== "function") return;
+    try { if (el.matches(":popover-open")) el.hidePopover(); } catch (e) { /* nada */ }
+  }
+
   function showLoading() {
     const modal = document.getElementById("loadingModal");
-    if (modal) modal.classList.add("active");
+    if (!modal) return;
+    modal.classList.add("active");
+    mostrarEnCapaSuperior_(modal);
   }
 
   function hideLoading() {
     const modal = document.getElementById("loadingModal");
-    if (modal) modal.classList.remove("active");
+    if (!modal) return;
+    modal.classList.remove("active");
+    setTimeout(function () { if (!modal.classList.contains("active")) ocultarDeCapaSuperior_(modal); }, 260);
+  }
+
+  /**
+   * Abre un <dialog> como modal nativo: foco atrapado, el resto de la página inerte, Escape y capa superior
+   * del navegador. Conserva la clase `active` (transición de entrada) para el CSS y las pruebas de siempre.
+   * Los avisos (toasts) abiertos se vuelven a subir para que no queden tapados por el dialog.
+   */
+  function abrirDialogo_(dlg) {
+    if (!dlg) return;
+    clearTimeout(dlg._cierreTimer);
+    if (typeof dlg.showModal !== "function") { dlg.setAttribute("open", ""); dlg.classList.add("active"); return; }
+    if (!dlg.open) dlg.showModal();
+    void dlg.offsetWidth; // reflujo: que la transición de entrada arranque desde el estado oculto
+    dlg.classList.add("active");
+    document.querySelectorAll(".notification").forEach(mostrarEnCapaSuperior_);
+  }
+
+  /** Cierra un <dialog> con la transición de salida; si se reabre antes de terminar, no se cierra.
+   *  opciones.quitar: lo elimina del DOM al cerrar · opciones.ya: sin esperar la transición. */
+  function cerrarDialogo_(dlg, opciones) {
+    if (!dlg) return;
+    opciones = opciones || {};
+    dlg.classList.remove("active");
+    clearTimeout(dlg._cierreTimer);
+    const terminar = function () {
+      if (dlg.classList.contains("active")) return;
+      if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
+      if (opciones.quitar) dlg.remove();
+    };
+    if (opciones.ya) terminar(); else dlg._cierreTimer = setTimeout(terminar, 230);
+  }
+
+  /** Escape en un dialog con "escritura en curso" o similar: se delega en el cierre propio del dialog. */
+  function enlazarCierreNativo_(dlg, cerrar) {
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); cerrar(); });
   }
 
   /** true (y avisa) si hay una escritura al servidor en curso: los modales no deben cerrarse a mitad. */
@@ -23,7 +76,9 @@
     const notification = document.createElement("div");
     notification.className = `notification ${type}`;
     notification.textContent = message;
+    notification.setAttribute("popover", "manual");
     document.body.appendChild(notification);
+    mostrarEnCapaSuperior_(notification);
     // Un aviso con código de error se queda más tiempo: la persona necesita alcanzar a leerlo o copiarlo
     if (duration > 0 && /con este código: \w{6,}|Código: \w{6,}/.test(String(message))) duration = Math.max(duration, 10000);
 
@@ -43,7 +98,7 @@
   function showConfirmation(mensaje, titulo, onConfirm) {
     let modal = document.getElementById("confirmacionGenericaModal");
     if (!modal) {
-      modal = document.createElement("div");
+      modal = document.createElement("dialog");
       modal.id = "confirmacionGenericaModal";
       modal.className = "modal-overlay";
       modal.innerHTML =
@@ -60,6 +115,7 @@
         if (e.target === modal) cerrarConfirmacionGenerica();
       });
       document.getElementById("confirmacionGenericaCancelar").addEventListener("click", cerrarConfirmacionGenerica);
+      enlazarCierreNativo_(modal, cerrarConfirmacionGenerica);
     }
 
     document.getElementById("confirmacionGenericaTitulo").textContent = titulo || "¿Estás seguro?";
@@ -71,11 +127,10 @@
       if (typeof onConfirm === "function") onConfirm();
     };
 
-    modal.classList.add("active");
+    abrirDialogo_(modal);
   }
 
   function cerrarConfirmacionGenerica() {
-    const modal = document.getElementById("confirmacionGenericaModal");
-    if (modal) modal.classList.remove("active");
+    cerrarDialogo_(document.getElementById("confirmacionGenericaModal"), { ya: true }); // sin esperar: libera de inmediato lo que había debajo
   }
 </script>
