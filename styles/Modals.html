@@ -97,6 +97,13 @@ dialog.dialogo-pleno::backdrop {
   backdrop-filter: blur(2px);
 }
 
+.videotutorial-marco { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.videotutorial-marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.aviso-pie-video { padding: 10px 22px; border-top: 1px solid var(--home-border); font-size: 13px; text-align: right; }
+.aviso-pie-video a { color: var(--home-accent-gold); font-weight: 700; text-decoration: none; }
+.aviso-pie-video a:hover { text-decoration: underline; }
+dialog.dialogo-pleno .aviso-modal { max-height: 92vh; }
+
 .modal-content {
   background: var(--home-card-bg);
   border: 1px solid var(--home-border);

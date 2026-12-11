@@ -69,6 +69,17 @@ let fallos = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' '
   await page.evaluate(() => { hideLoading(); cerrarConfirmacionGenerica(); }); await dormir(500);
   ok(await page.evaluate(() => !document.getElementById('loadingModal').matches(':popover-open') && getComputedStyle(document.getElementById('loadingModal')).visibility === 'hidden'), '4b. al terminar la carga se oculta');
 
+  // 5. Videotutorial dentro de la herramienta
+  ok(await page.evaluate(() => !document.querySelector('iframe')), '5. antes de abrirlo no se carga nada de YouTube (sin iframe)');
+  await page.evaluate(() => document.getElementById('btnVideoTutorial').click()); await dormir(500);
+  ok(await page.evaluate(() => { const d = document.getElementById('dialogoVideotutorial'); const f = d && d.querySelector('iframe'); return !!d && d.open && d.matches(':modal') && !!f && /^https:\/\/www\.youtube-nocookie\.com\/embed\/wePWxrP9gUs/.test(f.src); }), '5b. el botón abre un dialog modal con el video incrustado (youtube-nocookie)');
+  ok(await page.evaluate(() => { const a = document.querySelector('#dialogoVideotutorial .aviso-pie-video a'); return a.href === 'https://youtu.be/wePWxrP9gUs' && a.rel.includes('noopener'); }), '5c. enlace "Verlo en YouTube" correcto');
+  await page.keyboard.press('Escape'); await dormir(300);
+  ok(await page.evaluate(() => !document.getElementById('dialogoVideotutorial') && !document.querySelector('iframe')), '5d. Escape lo cierra y elimina el iframe (el video se detiene)');
+  await page.evaluate(() => document.getElementById('btnVideoTutorial').click()); await dormir(400);
+  await page.mouse.click(5, 5); await dormir(300);
+  ok(await page.evaluate(() => !document.getElementById('dialogoVideotutorial')), '5e. clic fuera lo cierra');
+
   ok(errores.length === 0, 'sin errores de JS en la página' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await browser.close(); server.close();
   console.log(fallos ? '\n' + fallos + ' fallos' : '\nTodo bien'); process.exit(fallos ? 1 : 0);

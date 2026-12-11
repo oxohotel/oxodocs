@@ -1,0 +1,47 @@
+<script>
+  // ==================== VIDEOTUTORIAL ====================
+  // Ventana con el video de introducción (YouTube, sin cookies de seguimiento). El iframe se crea solo al abrir
+  // y se elimina al cerrar: no carga nada de YouTube hasta que alguien lo pide, y el video se detiene al cerrar.
+  const VIDEOTUTORIAL_ID = "wePWxrP9gUs";
+
+  function abrirVideotutorial_() {
+    if (typeof cerrarTodosLosDropdowns === "function") cerrarTodosLosDropdowns();
+    let dlg = document.getElementById("dialogoVideotutorial");
+    if (dlg) cerrarDialogo_(dlg, { quitar: true, ya: true });
+    dlg = document.createElement("dialog");
+    dlg.id = "dialogoVideotutorial";
+    dlg.className = "dialogo-pleno";
+    dlg.innerHTML =
+      '<div class="aviso-modal" role="dialog" aria-modal="true" aria-labelledby="videotutorialTitulo" style="max-width:960px">' +
+        '<div class="aviso-encabezado">' +
+          '<h3 id="videotutorialTitulo">Videotutorial de OXO Docs</h3>' +
+          '<button type="button" class="aviso-cerrar" id="videotutorialCerrar" aria-label="Cerrar">&times;</button>' +
+        '</div>' +
+        '<div class="aviso-cuerpo" style="padding:0;background:#000">' +
+          '<div class="videotutorial-marco"></div>' +
+        '</div>' +
+        '<div class="aviso-pie-video">' +
+          '<a href="https://youtu.be/' + VIDEOTUTORIAL_ID + '" target="_blank" rel="noopener">Verlo en YouTube</a>' +
+        '</div>' +
+      '</div>';
+    const cerrar = function () { cerrarDialogo_(dlg, { quitar: true, ya: true }); };
+    dlg.querySelector("#videotutorialCerrar").addEventListener("click", cerrar);
+    dlg.addEventListener("mousedown", function (e) { if (e.target === dlg) cerrar(); });
+    enlazarCierreNativo_(dlg, cerrar);
+    document.body.appendChild(dlg);
+    const marco = dlg.querySelector(".videotutorial-marco");
+    const iframe = document.createElement("iframe");
+    iframe.src = "https://www.youtube-nocookie.com/embed/" + VIDEOTUTORIAL_ID + "?rel=0&modestbranding=1";
+    iframe.title = "Videotutorial de OXO Docs";
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    marco.appendChild(iframe);
+    abrirDialogo_(dlg);
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const btn = document.getElementById("btnVideoTutorial");
+    if (btn) btn.addEventListener("click", abrirVideotutorial_);
+  });
+</script>
