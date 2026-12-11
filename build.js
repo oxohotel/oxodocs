@@ -111,6 +111,14 @@ function generateApiBridgeScript() {
       var refrescarHasta_ = 0;
       window.oxoPedirRefrescoDeCache = function (ms) { refrescarHasta_ = ms ? Date.now() + ms : 0; };
 
+      // Lo que ve la persona cuando falla la red o Google responde con una página de error en vez de JSON: un mensaje claro
+      // (el detalle técnico queda en la consola, con console.error).
+      function mensajeDeRed_(err) {
+        var t = String((err && err.message) || err || '');
+        if (/HTTP \d+|JSON|Unexpected token|<!DOCTYPE/i.test(t)) return 'El servidor de Google no respondió bien. Inténtalo de nuevo en unos segundos.';
+        return 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.';
+      }
+
       function esperar_(ms) {
         return new Promise(function (resolve) { setTimeout(resolve, ms); });
       }
@@ -174,6 +182,7 @@ function generateApiBridgeScript() {
                   } else {
                     var errMsg = resJson ? resJson.message : 'Error desconocido en backend';
                     var errorObj = new Error(errMsg);
+                    if (resJson && resJson.idError) errorObj.idError = resJson.idError;
                     if (typeof failureCallback === 'function') {
                       failureCallback(errorObj);
                     } else {
@@ -192,11 +201,13 @@ function generateApiBridgeScript() {
                     continue;
                   }
                   console.error('❌ Fallo de red (' + prop + '):', networkError);
+                  var errorDeRed = new Error(mensajeDeRed_(networkError));
+                  errorDeRed.detalle = String((networkError && networkError.message) || networkError);
                   if (typeof failureCallback === 'function') {
-                    failureCallback(networkError);
+                    failureCallback(errorDeRed);
                   } else {
                     if (typeof showNotification === 'function') {
-                      showNotification('Error de conexión con el servidor Apps Script.', 'error', 4500);
+                      showNotification(errorDeRed.message, 'error', 4500);
                     }
                   }
                 }

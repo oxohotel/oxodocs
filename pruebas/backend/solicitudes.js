@@ -389,4 +389,22 @@ nuevaEjecucion(); ok(F.eliminarCuentaSinVerificar(idDe('borrar1@oxohotel.com'), 
 ok(['resolverSolicitudesUsuario', 'cerrarSolicitudUsuario', 'aprobarUsuario', 'obtenerHotelesParaRegistro'].every(n => F.ACCIONES_PERMITIDAS_.includes(n)) && !F.ACCIONES_PERMITIDAS_.includes('resolverSolicitudHotel'), '13. las acciones que usa la pantalla están permitidas y la de una sola propiedad (sin uso) ya no');
 ok(llamarDoPost({ action: 'prepararResolucion_', args: [] }).success === false && llamarDoPost({ action: 'notificarSolicitante_', args: [] }).success === false, '13b. las funciones internas del flujo no se pueden invocar desde la web');
 
+// ---------- 16. Errores inesperados: la persona ve un código y la causa real queda guardada con ese mismo código
+{
+  const filasAntes = hojas.Auditoria.filas.length;
+  vm.runInContext('this.__orig = obtenerHotelesParaRegistro; obtenerHotelesParaRegistro = function () { throw new Error("Falla secreta de prueba en la hoja X"); }', sandbox);
+  nuevaEjecucion(); const r16 = llamarDoPost({ action: 'obtenerHotelesParaRegistro', args: [] });
+  const codigo = r16.idError;
+  ok(r16.success === false && /^[0-9a-z]{8}$/.test(codigo || ''), '16a. un error inesperado responde con un código de 8 caracteres: ' + codigo);
+  ok(String(r16.message).indexOf(codigo) !== -1 && !/secreta|hoja X/.test(r16.message), '16b. el mensaje lleva el código y NO enseña la causa interna');
+  const filaErr = hojas.Auditoria.filas.slice(filasAntes).find(f => f[3] === 'ERROR_INTERNO');
+  ok(!!filaErr && String(filaErr[4]).indexOf(codigo) !== -1 && /Falla secreta de prueba/.test(String(filaErr[4])) && filaErr[7] === 'Error', '16c. la causa queda en la auditoría con el mismo código');
+  vm.runInContext('obtenerHotelesParaRegistro = function () { throw new Error("No se pudo obtener el candado para escribir en Usuarios (demasiadas escrituras a la vez)"); }', sandbox);
+  const filasAntes2 = hojas.Auditoria.filas.length;
+  nuevaEjecucion(); const r16b = llamarDoPost({ action: 'obtenerHotelesParaRegistro', args: [] });
+  ok(/muchas personas guardando/.test(r16b.message) && r16b.idError && hojas.Auditoria.filas.length === filasAntes2, '16d. un error de candado da un mensaje claro y no escribe más en la auditoría');
+  vm.runInContext('obtenerHotelesParaRegistro = this.__orig', sandbox);
+  nuevaEjecucion(); ok(llamarDoPost({ action: 'obtenerHotelesParaRegistro', args: [] }).success === true, '16e. tras el error el servidor sigue respondiendo con normalidad');
+}
+
 console.log(fallos ? '\n' + fallos + ' FALLA(S)' : '\nTODAS LAS PRUEBAS PASARON'); process.exit(fallos ? 1 : 0);

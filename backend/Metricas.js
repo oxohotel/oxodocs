@@ -14,6 +14,42 @@ function esErrorDeCuota_(mensaje) {
   return /too many times|quota|cuota|rate limit|service invoked|limit exceeded|exceeded maximum/i.test(String(mensaje || ''));
 }
 
+/**
+ * Prepara la respuesta de un error inesperado de doPost: un código corto (8 caracteres) que la persona ve en pantalla y el mensaje
+ * adecuado a la causa. La causa real NO viaja al navegador: queda en la hoja "Auditoria" (tipo ERROR_INTERNO, visible en Logs) y en
+ * "Metricas", con el mismo código, así se encuentra sin revisar los registros de Apps Script. Nunca guarda los argumentos de la llamada.
+ * Los errores de candado y de cuota no se anotan en Auditoria: escribir más en ese momento solo empeora el problema (ya van a Metricas).
+ * Devuelve { id, mensaje, causa }. Jamás lanza.
+ */
+function describirErrorInterno_(accion, error, sesion) {
+  const id = String(Utilities.getUuid()).replace(/[^0-9a-zA-Z]/g, '').slice(0, 8).toLowerCase();
+  const causa = String((error && error.message) || error || 'Error desconocido').replace(/\s+/g, ' ').slice(0, 300);
+  const esCandado = /candado|\block\b/i.test(causa);
+  const esCuota = esErrorDeCuota_(causa);
+  let mensaje;
+  if (esCandado) {
+    mensaje = 'Hay muchas personas guardando cambios al mismo tiempo. Espera unos segundos e inténtalo de nuevo. Código: ' + id;
+  } else if (esCuota) {
+    mensaje = 'Google limitó el servicio por exceso de uso. Inténtalo de nuevo en unos minutos. Código: ' + id;
+  } else {
+    mensaje = 'Algo salió mal de nuestro lado. Inténtalo de nuevo y, si sigue pasando, avisa a Tecnología con este código: ' + id;
+  }
+  if (!esCandado && !esCuota) {
+    try {
+      const donde = String((error && error.stack) || '').split('\n').slice(0, 2).map(function (l) { return l.trim().replace(/^at /, ''); }).join(' ← ').slice(0, 150);
+      registrarAuditoria({
+        usuarioId: sesion ? sesion.idUsuario : '',
+        emailUsuario: sesion ? sesion.email : '',
+        tipo: 'ERROR_INTERNO',
+        descripcion: 'Error ' + id + ' en «' + String(accion || '?').slice(0, 60) + '»: ' + causa + (donde ? ' | ' + donde : ''),
+        entidadAfectada: 'Sistema',
+        estado: 'Error'
+      });
+    } catch (e) { Logger.log('Aviso describirErrorInterno_: ' + e); }
+  }
+  return { id: id, mensaje: mensaje, causa: causa };
+}
+
 /** Cronómetro para medir las partes de una llamada: marca('nombre') anota cuánto tardó desde la marca anterior. */
 function cronometro_() {
   const t0 = Date.now();

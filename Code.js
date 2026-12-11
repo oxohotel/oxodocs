@@ -215,6 +215,7 @@ function aplicarIdentidadDeSesion_(accion, args, sesion, token) {
 function doPost(e) {
   const inicioMs = Date.now();
   let accionMedida = '';
+  let sesionDePeticion = null; // quién llamaba, para anotarlo si algo falla (backend/Metricas.js: describirErrorInterno_)
   try {
     let payload = {};
     if (e && e.postData && e.postData.contents) {
@@ -245,6 +246,7 @@ function doPost(e) {
         if (!sesion) {
           return ContentService.createTextOutput(JSON.stringify(RESPUESTA_SESION_INVALIDA_)).setMimeType(ContentService.MimeType.JSON);
         }
+        sesionDePeticion = sesion;
         args = aplicarIdentidadDeSesion_(action, args, sesion, payload.token);
         if (payload.refrescar === true) refrescarCacheDeArchivosSiToca_(); // backend/CacheArchivos.js (botón "Recargar sistema")
         const sinAcceso = verificarAccesoAObjetivo_(action, args, sesion.idUsuario); // backend/Acceso.js
@@ -272,10 +274,13 @@ function doPost(e) {
     }
   } catch (error) {
     Logger.log('Error en doPost API: ' + error);
-    registrarMetrica_(accionMedida, Date.now() - inicioMs, (error && error.message) || String(error));
+    // Un código corto que la persona ve en pantalla y que queda guardado junto a la causa real (Auditoría y Métricas)
+    const info = describirErrorInterno_(accionMedida, error, sesionDePeticion);
+    registrarMetrica_(accionMedida, Date.now() - inicioMs, '[' + info.id + '] ' + info.causa);
     return ContentService.createTextOutput(JSON.stringify({
       success: false,
-      message: 'Error interno en el servidor: ' + (error.message || error.toString())
+      message: info.mensaje,
+      idError: info.id
     })).setMimeType(ContentService.MimeType.JSON);
   }
 }

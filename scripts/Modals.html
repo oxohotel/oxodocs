@@ -24,6 +24,8 @@
     notification.className = `notification ${type}`;
     notification.textContent = message;
     document.body.appendChild(notification);
+    // Un aviso con código de error se queda más tiempo: la persona necesita alcanzar a leerlo o copiarlo
+    if (duration > 0 && /con este código: \w{6,}|Código: \w{6,}/.test(String(message))) duration = Math.max(duration, 10000);
 
     if (duration > 0) {
       setTimeout(() => {
