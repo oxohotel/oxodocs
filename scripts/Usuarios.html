@@ -93,7 +93,7 @@
   function cargarVistaUsuarios() {
     const grid = document.getElementById('usuariosGrid');
     if (!grid) return;
-    grid.innerHTML = '<div class="apartado-skeleton"></div><div class="apartado-skeleton"></div><div class="apartado-skeleton"></div>';
+    esqueletoApartado_(grid);
 
     const sesion = getCurrentUserSession();
     if (!sesion) return;

@@ -36,7 +36,7 @@ let fallos = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' '
 
   const enfocado = () => page.evaluate(() => document.activeElement && document.activeElement.id);
   ok(await enfocado() !== 'navbarSearchInput', '1. al entrar el cursor NO está en el buscador');
-  ok(await page.evaluate(() => { const k = document.getElementById('navbarSearchAtajo'); return !!k && getComputedStyle(k).display !== 'none' && /K/.test(k.textContent); }), '1b. se ve la pista del atajo (Ctrl K) dentro del buscador');
+  ok(await page.evaluate(() => { const k = document.getElementById('navbarSearchAtajo'); return !!k && getComputedStyle(k).display !== 'none' && /Ctrl \+ K/.test(k.textContent); }), '1b. se ve la pista del atajo (Ctrl K) dentro del buscador');
 
   await page.keyboard.down('Control'); await page.keyboard.press('KeyK'); await page.keyboard.up('Control');
   ok(await enfocado() === 'navbarSearchInput', '2. Ctrl K lleva el cursor al buscador');

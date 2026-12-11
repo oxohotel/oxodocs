@@ -110,7 +110,7 @@
     // ---- Teclado: Ctrl K (⌘ K en Mac) abre el buscador desde cualquier parte; flechas y Enter eligen; Esc cierra ----
     const atajo = document.getElementById("navbarSearchAtajo");
     const esMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
-    if (atajo && esMac) atajo.textContent = "⌘ K";
+    if (atajo && esMac) atajo.textContent = "⌘ + K";
 
     const resultadosDelBuscador = function () { return Array.prototype.slice.call(resultados.querySelectorAll(".busqueda-resultado")); };
     const marcarResultado = function (lista, indice) {

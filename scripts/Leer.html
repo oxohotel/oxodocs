@@ -1,0 +1,106 @@
+<script>
+  // ==================== Lectura única: la última copia al instante y los datos frescos por detrás ====================
+  // leerDatos_ es la forma estándar de pedir datos al servidor para pintar una pantalla o un widget:
+  //   1. Si hay una copia guardada de ESTA persona, la pinta al momento (sin esqueleto ni espera).
+  //   2. Si no la hay, llama a alEsperar (normalmente el esqueleto de carga).
+  //   3. Pide los datos al servidor. Al llegar, los guarda como copia y repinta solo si cambiaron.
+  //   4. Si una respuesta vieja llega después de una más nueva de la misma ranura, se descarta (clics rápidos).
+  //   5. Si falla la red y ya había copia, no se molesta a nadie; si el servidor rechaza (success:false), la copia se borra
+  //      y se avisa siempre: una copia nunca debe tapar un "no tienes acceso".
+  // La copia es solo para mostrar rápido: los permisos siempre los aplica el servidor. Se borra al cerrar sesión y con "Recargar sistema".
+  //
+  // config:
+  //   accion        nombre de la función del backend (obligatorio)
+  //   args          argumentos de la llamada (por defecto, ninguno)
+  //   clave         nombre de la copia; sin clave no hay copia (ver claveCacheVista_ en Home.html)
+  //   copia         'local' (por defecto: queda en el navegador de esa persona) | 'memoria' (solo mientras la pestaña siga abierta; para
+  //                 datos de gestión más delicados) | false (sin copia)
+  //   ranura        grupo para descartar respuestas viejas (por defecto, la clave o la acción)
+  //   extraer(r)    qué parte de la respuesta es lo que se pinta (por defecto, toda)
+  //   esValido(r)   cuándo la respuesta es buena (por defecto, que no traiga success:false)
+  //   alEsperar()   se llama solo si NO hay copia, antes de pedir (el esqueleto)
+  //   pintar(datos, { desdeCopia })   dibuja los datos
+  //   alError(mensaje, { hayCopia, red })   red:true = no hubo respuesta; red:false = el servidor rechazó la petición
+  // Devuelve una promesa con los datos pintados o null si no hubo (nunca rechaza).
+
+  const _turnosDeLectura_ = {};
+  const _copiasEnMemoria_ = {};
+
+  function _claveDeCopia_(nombre) {
+    return typeof claveCacheVista_ === 'function' ? claveCacheVista_(nombre) : null;
+  }
+
+  /** Borra una o varias copias (en el navegador y en memoria). Úsese tras un cambio que las deja desactualizadas. */
+  function olvidarCopiaVista_() {
+    Array.prototype.slice.call(arguments).forEach(function (nombre) {
+      const k = _claveDeCopia_(nombre);
+      if (!k) return;
+      delete _copiasEnMemoria_[k];
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
+
+  function limpiarCopiasEnMemoria_() {
+    Object.keys(_copiasEnMemoria_).forEach(function (k) { delete _copiasEnMemoria_[k]; });
+  }
+
+  /** Esqueleto de carga de un apartado: unas tarjetas grises mientras llegan los datos. */
+  function esqueletoApartado_(contenedor, cantidad) {
+    if (!contenedor) return;
+    contenedor.innerHTML = new Array(cantidad || 3).fill('<div class="apartado-skeleton"></div>').join('');
+  }
+
+  function leerDatos_(config) {
+    return new Promise(function (resolver) {
+      const ranura = config.ranura || config.clave || config.accion;
+      const turno = (_turnosDeLectura_[ranura] = (_turnosDeLectura_[ranura] || 0) + 1);
+      const vigente = function () { return _turnosDeLectura_[ranura] === turno; };
+      const usaCopia = !!config.clave && config.copia !== false;
+      const enMemoria = config.copia === 'memoria';
+      const claveMemoria = usaCopia && enMemoria ? _claveDeCopia_(config.clave) : null;
+      const seguro = function (fn, a, b) {
+        if (typeof fn !== 'function') return;
+        try { fn(a, b); } catch (e) { console.error('Error pintando ' + ranura + ':', e); }
+      };
+
+      let copia = null;
+      if (usaCopia) {
+        if (enMemoria) copia = claveMemoria && Object.prototype.hasOwnProperty.call(_copiasEnMemoria_, claveMemoria) ? _copiasEnMemoria_[claveMemoria] : null;
+        else if (typeof leerCacheVista_ === 'function') copia = leerCacheVista_(config.clave);
+      }
+      const hayCopia = copia !== null && copia !== undefined;
+      const textoCopia = hayCopia ? JSON.stringify(copia) : null;
+      if (hayCopia) seguro(config.pintar, copia, { desdeCopia: true });
+      else seguro(config.alEsperar);
+
+      const guardar = function (datos) {
+        if (!usaCopia) return;
+        if (enMemoria) { if (claveMemoria) _copiasEnMemoria_[claveMemoria] = datos; return; }
+        if (typeof guardarCacheVista_ === 'function') guardarCacheVista_(config.clave, datos);
+      };
+
+      const fallar = function (mensaje, red) {
+        if (!red && usaCopia) olvidarCopiaVista_(config.clave); // el servidor dijo que no: la copia ya no vale
+        seguro(config.alError, mensaje, { hayCopia: hayCopia && red, red: red });
+        resolver(null);
+      };
+
+      const lector = google.script.run
+        .withSuccessHandler(function (respuesta) {
+          if (!vigente()) { resolver(null); return; }
+          const valido = config.esValido ? config.esValido(respuesta) : (respuesta !== null && respuesta !== undefined && respuesta.success !== false);
+          if (!valido) { fallar((respuesta && respuesta.message) || 'No se pudo cargar la información.', false); return; }
+          const datos = config.extraer ? config.extraer(respuesta) : respuesta;
+          guardar(datos);
+          if (!hayCopia || JSON.stringify(datos) !== textoCopia) seguro(config.pintar, datos, { desdeCopia: false });
+          resolver(datos);
+        })
+        .withFailureHandler(function (error) {
+          console.error('Error leyendo ' + config.accion + ':', error);
+          if (!vigente()) { resolver(null); return; }
+          fallar((error && error.message) || 'No se pudo conectar con el servidor.', true);
+        });
+      lector[config.accion].apply(lector, config.args || []);
+    });
+  }
+</script>

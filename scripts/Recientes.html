@@ -65,21 +65,19 @@
   function cargarVistaRecientes() {
     const grid = document.getElementById('recientesGrid');
     if (!grid) return;
-    grid.innerHTML = '<div class="apartado-skeleton"></div><div class="apartado-skeleton"></div><div class="apartado-skeleton"></div>';
 
     const user = getCurrentUserSession();
     if (!user) return;
 
-    google.script.run
-      .withSuccessHandler(function (result) {
-        if (!result.success) { mostrarErrorApartado(grid, result.message); return; }
-        renderizarRecientes_(result.actividad || []);
-      })
-      .withFailureHandler(function (error) {
-        console.error('Error cargando actividad reciente:', error);
-        mostrarErrorApartado(grid, 'No se pudo cargar tu actividad reciente.');
-      })
-      .obtenerActividadReciente(user.ID_Usuario, 40);
+    leerDatos_({
+      accion: 'obtenerActividadReciente',
+      args: [user.ID_Usuario, 40],
+      clave: 'recientesLista',
+      extraer: function (r) { return r.actividad || []; },
+      alEsperar: function () { esqueletoApartado_(grid); },
+      pintar: function (actividad) { renderizarRecientes_(actividad); },
+      alError: function (mensaje, info) { mostrarErrorApartado(grid, info.red ? 'No se pudo cargar tu actividad reciente.' : mensaje); }
+    });
   }
 
   function renderizarRecientes_(actividad) {
@@ -100,17 +98,17 @@
     const user = getCurrentUserSession();
     if (!user) return;
 
-    const guardados = typeof leerCacheVista_ === 'function' ? leerCacheVista_('recientes') : null;
-    if (Array.isArray(guardados)) { renderizarWidgetRecientes_(guardados); revelarWidget('seccionRecientes'); }
-
-    google.script.run
-      .withSuccessHandler(function (result) { aplicarWidgetRecientes_(result, Array.isArray(guardados)); })
-      .withFailureHandler(function (error) {
-        console.error('Error cargando widget de recientes:', error);
-        if (Array.isArray(guardados)) return;
-        mostrarErrorWidget_('seccionRecientes', 'No se pudo conectar con el servidor.');
-      })
-      .obtenerActividadReciente(user.ID_Usuario, 4);
+    leerDatos_({
+      accion: 'obtenerActividadReciente',
+      args: [user.ID_Usuario, 4],
+      clave: 'recientes',
+      extraer: function (r) { return (r.actividad || []).slice(0, 4); },
+      pintar: function (actividad) { renderizarWidgetRecientes_(actividad); revelarWidget('seccionRecientes'); },
+      alError: function (mensaje, info) {
+        if (info.hayCopia) return; // ya se ve lo último que se conocía
+        mostrarErrorWidget_('seccionRecientes', info.red ? 'No se pudo conectar con el servidor.' : 'No se pudieron cargar tus documentos recientes.');
+      }
+    });
   }
 
   function aplicarWidgetRecientes_(result, hayCopia) {

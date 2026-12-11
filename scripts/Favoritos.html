@@ -68,6 +68,7 @@
           return;
         }
 
+        if (typeof olvidarCopiaVista_ === 'function') olvidarCopiaVista_('favoritosLista', 'favoritos'); // las copias ya no coinciden
         const clave = tipoRecurso + '|' + idRecurso;
         if (result.esFavorito) {
           _favoritosCache.add(clave);
@@ -158,21 +159,19 @@
   function cargarVistaFavoritos() {
     const grid = document.getElementById('favoritosGrid');
     if (!grid) return;
-    grid.innerHTML = '<div class="apartado-skeleton"></div><div class="apartado-skeleton"></div><div class="apartado-skeleton"></div>';
 
     const user = getCurrentUserSession();
     if (!user) return;
 
-    google.script.run
-      .withSuccessHandler(function (result) {
-        if (!result.success) { mostrarErrorApartado(grid, result.message); return; }
-        renderizarFavoritos_(result.favoritos || []);
-      })
-      .withFailureHandler(function (error) {
-        console.error('Error cargando favoritos:', error);
-        mostrarErrorApartado(grid, 'No se pudieron cargar tus favoritos.');
-      })
-      .obtenerFavoritosDetallados(user.ID_Usuario);
+    leerDatos_({
+      accion: 'obtenerFavoritosDetallados',
+      args: [user.ID_Usuario],
+      clave: 'favoritosLista',
+      extraer: function (r) { return r.favoritos || []; },
+      alEsperar: function () { esqueletoApartado_(grid); },
+      pintar: function (favoritos) { renderizarFavoritos_(favoritos); },
+      alError: function (mensaje, info) { mostrarErrorApartado(grid, info.red ? 'No se pudieron cargar tus favoritos.' : mensaje); }
+    });
   }
 
   function renderizarFavoritos_(favoritos) {
@@ -196,17 +195,17 @@
     const user = getCurrentUserSession();
     if (!user) return;
 
-    const guardados = typeof leerCacheVista_ === 'function' ? leerCacheVista_('favoritos') : null;
-    if (Array.isArray(guardados)) { renderizarWidgetFavoritos_(guardados); revelarWidget('seccionFavoritos'); }
-
-    google.script.run
-      .withSuccessHandler(function (result) { aplicarWidgetFavoritos_(result, Array.isArray(guardados)); })
-      .withFailureHandler(function (error) {
-        console.error('Error cargando widget de favoritos:', error);
-        if (Array.isArray(guardados)) return;
-        mostrarErrorWidget_('seccionFavoritos', 'No se pudo conectar con el servidor.');
-      })
-      .obtenerFavoritosDetallados(user.ID_Usuario);
+    leerDatos_({
+      accion: 'obtenerFavoritosDetallados',
+      args: [user.ID_Usuario],
+      clave: 'favoritos',
+      extraer: function (r) { return (r.favoritos || []).slice(0, 4); },
+      pintar: function (favoritos) { renderizarWidgetFavoritos_(favoritos); revelarWidget('seccionFavoritos'); },
+      alError: function (mensaje, info) {
+        if (info.hayCopia) return; // ya se ve lo último que se conocía
+        mostrarErrorWidget_('seccionFavoritos', info.red ? 'No se pudo conectar con el servidor.' : 'No se pudieron cargar tus favoritos.');
+      }
+    });
   }
 
   function aplicarWidgetFavoritos_(result, hayCopia) {

@@ -42,6 +42,7 @@
   }
 
   function limpiarCachesVista_() {
+    if (typeof limpiarCopiasEnMemoria_ === "function") limpiarCopiasEnMemoria_();
     try {
       Object.keys(localStorage).filter(function (k) { return k.indexOf(PREFIJO_CACHE_VISTA) === 0; })
         .forEach(function (k) { localStorage.removeItem(k); });

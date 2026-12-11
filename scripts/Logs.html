@@ -56,21 +56,21 @@
   function cargarVistaLogs() {
     const grid = document.getElementById('logsGrid');
     if (!grid) return;
-    grid.innerHTML = '<div class="apartado-skeleton"></div><div class="apartado-skeleton"></div><div class="apartado-skeleton"></div>';
 
     const sesion = getCurrentUserSession();
     if (!sesion) return;
 
-    google.script.run
-      .withSuccessHandler(function (result) {
-        if (!result.success) { mostrarErrorApartado(grid, result.message); return; }
-        renderizarLogs_(result.registros || []);
-      })
-      .withFailureHandler(function (error) {
-        console.error('Error cargando logs:', error);
-        mostrarErrorApartado(grid, 'No se pudo cargar el historial.');
-      })
-      .obtenerRegistrosAuditoria(sesion.ID_Usuario, 200);
+    // La copia queda solo en memoria (no en el navegador): es un dato de gestión y desaparece al cerrar la pestaña
+    leerDatos_({
+      accion: 'obtenerRegistrosAuditoria',
+      args: [sesion.ID_Usuario, 200],
+      clave: 'logs',
+      copia: 'memoria',
+      extraer: function (r) { return r.registros || []; },
+      alEsperar: function () { esqueletoApartado_(grid); },
+      pintar: function (registros) { renderizarLogs_(registros); },
+      alError: function (mensaje, info) { mostrarErrorApartado(grid, info.red ? 'No se pudo cargar el historial.' : mensaje); }
+    });
   }
 
   function renderizarLogs_(registros) {
