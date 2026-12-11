@@ -7,7 +7,15 @@
     "push": "clasp push",
     "deploy-backend": "clasp push"
   },
-  "keywords": ["oxohotel", "apps-script", "github-pages", "drive"],
+  "keywords": [
+    "oxohotel",
+    "apps-script",
+    "github-pages",
+    "drive"
+  ],
   "author": "OxoHotel",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

@@ -216,6 +216,64 @@ function generateApiBridgeScript() {
 `;
 }
 
+/**
+ * Minificación del bundle (solo reduce peso; no cambia el aspecto ni el comportamiento):
+ *  - <script> inline: esbuild (espacios, sintaxis y nombres locales; los nombres globales se conservan, así los onclick="..." siguen funcionando).
+ *  - <style> inline: SOLO espacios y comentarios. No se reescriben valores, así los colores quedan exactamente como están escritos.
+ *  - HTML: quita comentarios, sangrías y líneas en blanco fuera de <pre> y <textarea>. El salto de línea se conserva
+ *    (un espacio entre elementos en línea sigue siendo un espacio), así el diseño no se mueve.
+ */
+function cargarEsbuild() {
+  try {
+    return require('esbuild');
+  } catch (e) {
+    console.error('❌ Falta esbuild para minificar. Ejecuta una vez:  npm install');
+    process.exit(1);
+  }
+}
+
+function minificarHtml(html) {
+  const esbuild = cargarEsbuild();
+  const bloques = /(<script\b([^>]*)>)([\s\S]*?)(<\/script>)|(<style\b[^>]*>)([\s\S]*?)(<\/style>)|(<pre\b[\s\S]*?<\/pre>)|(<textarea\b[\s\S]*?<\/textarea>)/gi;
+
+  const limpiarMarcado = (t) => t
+    .replace(/<!--(?!\[if)[\s\S]*?-->/g, '')
+    .replace(/^[ \t]+/gm, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{2,}/g, '\n');
+
+  let salida = '';
+  let ultimo = 0;
+  let m;
+  while ((m = bloques.exec(html)) !== null) {
+    salida += limpiarMarcado(html.slice(ultimo, m.index));
+    if (m[1] !== undefined) {
+      const attrs = m[2] || '';
+      const tipo = (/\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs) || [])[1];
+      const esJs = !/\bsrc\s*=/i.test(attrs) && (!tipo || /^(text\/javascript|module|application\/javascript)$/i.test(tipo));
+      if (esJs && m[3].trim()) {
+        try {
+          const r = esbuild.transformSync(m[3], { minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' });
+          salida += m[1] + r.code.trim() + m[4];
+        } catch (err) {
+          console.error('❌ No se pudo minificar un <script>:\n' + (err.message || err));
+          process.exit(1);
+        }
+      } else {
+        salida += m[0];
+      }
+    } else if (m[5] !== undefined) {
+      const r = esbuild.transformSync(m[6], { loader: 'css', minifyWhitespace: true, charset: 'utf8', legalComments: 'none' });
+      salida += m[5] + r.code.trim() + m[7];
+    } else {
+      salida += m[0];
+    }
+    ultimo = m.index + m[0].length;
+  }
+  salida += limpiarMarcado(html.slice(ultimo));
+  return salida;
+}
+
 function build() {
   console.log('📦 Iniciando compilación de OxoDocs para GitHub Pages...');
 
@@ -238,6 +296,11 @@ function build() {
   } else {
     compiledHtml = bridgeScript + '\n' + compiledHtml;
   }
+
+  const pesoAntes = Buffer.byteLength(compiledHtml);
+  compiledHtml = minificarHtml(compiledHtml);
+  const pesoDespues = Buffer.byteLength(compiledHtml);
+  console.log(`🗜️  Minificado: ${(pesoAntes / 1024).toFixed(0)} KB → ${(pesoDespues / 1024).toFixed(0)} KB`);
 
   fs.writeFileSync(OUTPUT_HTML, compiledHtml, 'utf-8');
   fs.writeFileSync(ROOT_OUTPUT_HTML, compiledHtml, 'utf-8');
