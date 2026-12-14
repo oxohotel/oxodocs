@@ -63,7 +63,7 @@ function nuevaEjecucion_() {
 function recopilarPruebas_() {
   PRUEBAS_REGISTRADAS_ = [];
   // Cada archivo de pruebas expone una función registradora (no se registra al cargar: el orden de carga de archivos no está garantizado)
-  [registrarPruebasCache_, registrarPruebasHojas_, registrarPruebasCandados_, registrarPruebasFlujos_, registrarPruebasRendimiento_]
+  [registrarPruebasCache_, registrarPruebasHojas_, registrarPruebasCandados_, registrarPruebasFlujos_, registrarPruebasRecordatorios_, registrarPruebasRendimiento_]
     .forEach(function (registrar) { registrar(); });
   return PRUEBAS_REGISTRADAS_;
 }

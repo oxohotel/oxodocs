@@ -82,7 +82,11 @@ const ACCIONES_PERMITIDAS_ = [
   'validarCodigoRecuperacion',
   'validarCredenciales',
   'verificarCodigoRegistro',
-  'verificarEmailExistente'
+  'verificarEmailExistente',
+  'obtenerConfiguracionSistema',
+  'guardarConfiguracionSistema',
+  'previsualizarRecordatorios',
+  'enviarRecordatoriosAhora'
 ];
 
 function accionPermitida_(nombre) {

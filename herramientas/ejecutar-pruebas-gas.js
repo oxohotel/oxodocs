@@ -25,7 +25,7 @@ if (args.includes('--sincronizar')) {
   execSync('node herramientas/sincronizar-pruebas.js --push', { cwd: RAIZ, stdio: 'inherit' });
 }
 const filtro = args.find(a => !a.startsWith('--'));
-const SUITES = ['Caché real', 'Hojas reales', 'Candados reales', 'Flujos reales', 'Rendimiento real'];
+const SUITES = ['Caché real', 'Hojas reales', 'Candados reales', 'Flujos reales', 'Recordatorios reales', 'Rendimiento real'];
 
 async function llamar(accion, argumentos) {
   const r = await fetch(config.webAppUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: accion, args: argumentos }) });

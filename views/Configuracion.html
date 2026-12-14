@@ -1,0 +1,75 @@
+<div class="apartado-container" id="configuracionContainer">
+  <div class="apartado-header">
+    <div class="apartado-header-texto">
+      <h2>Configuración</h2>
+      <p>Ajustes del sistema. Solo los superadministradores pueden verlos y cambiarlos.</p>
+    </div>
+  </div>
+
+  <section class="config-tarjeta" aria-labelledby="configTituloRecordatorios">
+    <header class="config-tarjeta-cabeza">
+      <span class="config-tarjeta-icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+      </span>
+      <div class="config-tarjeta-texto">
+        <h3 id="configTituloRecordatorios">Recordatorios semanales</h3>
+        <p>Cada semana se avisa por correo a los administradores de las propiedades que llevan tiempo sin subir documentos. Un solo correo por persona, con todas sus propiedades.</p>
+      </div>
+      <label class="toggle-switch" title="Encender o apagar los recordatorios">
+        <input type="checkbox" id="configActivos" class="toggle-input" aria-label="Enviar recordatorios semanales">
+        <span class="toggle-slider"></span>
+      </label>
+    </header>
+
+    <div class="config-estado" id="configEstado" role="status"></div>
+
+    <div class="config-rejilla">
+      <label class="config-campo">
+        <span>Día de envío</span>
+        <select id="configDia">
+          <option value="lunes">Lunes</option><option value="martes">Martes</option><option value="miercoles">Miércoles</option>
+          <option value="jueves">Jueves</option><option value="viernes">Viernes</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option>
+        </select>
+      </label>
+      <label class="config-campo">
+        <span>Hora de envío</span>
+        <select id="configHora"></select>
+      </label>
+      <label class="config-campo">
+        <span>Días sin subir archivos para avisar</span>
+        <input type="number" id="configDiasInactividad" min="1" max="3650" inputmode="numeric">
+      </label>
+      <label class="config-campo">
+        <span>Avisar también a superadministradores desde</span>
+        <input type="number" id="configDiasEscalamiento" min="1" max="3650" inputmode="numeric">
+        <small>días sin actividad</small>
+      </label>
+    </div>
+
+    <div class="config-campo config-campo-ancho">
+      <span>Propiedades del piloto</span>
+      <small>Si no marcas ninguna, los recordatorios aplican a todas. Marca unas pocas para empezar con un grupo pequeño.</small>
+      <div class="config-hoteles" id="configHoteles" aria-live="polite"><div class="apartado-skeleton"></div></div>
+    </div>
+
+    <label class="config-campo config-campo-ancho">
+      <span>Correos que no reciben ningún correo automático</span>
+      <small>Uno por línea o separados por coma. Aplica a recordatorios y avisos del sistema.</small>
+      <textarea id="configExcluidos" rows="3" spellcheck="false" autocomplete="off"></textarea>
+    </label>
+
+    <label class="config-campo config-campo-ancho">
+      <span>Resumen semanal con todas las propiedades inactivas</span>
+      <small>Correos que reciben cada semana la lista completa. Vacío = nadie.</small>
+      <textarea id="configResumen" rows="2" spellcheck="false" autocomplete="off"></textarea>
+    </label>
+
+    <div class="config-acciones">
+      <button type="button" class="config-btn" id="configBtnPrevisualizar">Ver a quién le llegaría</button>
+      <button type="button" class="config-btn" id="configBtnEnviarAhora">Enviar ahora</button>
+      <button type="button" class="config-btn config-btn-primario" id="configBtnGuardar">Guardar cambios</button>
+    </div>
+
+    <div class="config-resultado" id="configResultado" hidden aria-live="polite"></div>
+  </section>
+</div>

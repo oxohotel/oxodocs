@@ -55,7 +55,7 @@ const sandbox = {
   obtenerInfoRol_: r => ({ id: Number(r) })
 };
 vm.createContext(sandbox);
-['Correos.js', 'Respaldos.js'].forEach(n => vm.runInContext(fs.readFileSync(REPO + 'backend/' + n, 'utf8'), sandbox, { filename: n }));
+['Correos.js', 'Recordatorios.js', 'Respaldos.js'].forEach(n => vm.runInContext(fs.readFileSync(REPO + 'backend/' + n, 'utf8'), sandbox, { filename: n }));
 // Date.now controlable
 vm.runInContext('var __ahora = 0; Date.now = function () { return __ahora; };', sandbox);
 const fijarAhora = ms => { AHORA = ms; vm.runInContext('__ahora = ' + ms, sandbox); };

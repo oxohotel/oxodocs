@@ -1,0 +1,175 @@
+<script>
+  // ==================== Apartado "Configuración" (solo superadministradores: lo exige el servidor; el menú solo lo muestra a quien corresponde) ====================
+  // Hoy trae los recordatorios semanales por correo. Los ajustes viven en la hoja "Configuracion" (backend/Recordatorios.js).
+
+  let configHotelesDisponibles_ = [];
+
+  function llamarServidorConfig_(nombre) {
+    const args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[nombre].apply(null, args);
+    });
+  }
+
+  function mostrarVistaConfiguracion() {
+    const homeContent = document.querySelector('.home-content');
+    if (!homeContent) return;
+
+    ['ocultarVistaCarpetasHotel', 'ocultarVistaPerfil', 'ocultarVistaFavoritos', 'ocultarVistaRecientes', 'ocultarVistaUsuarios', 'ocultarVistaLogs']
+      .forEach(function (nombre) { if (typeof window[nombre] === 'function') window[nombre](); });
+
+    const homeWelcome = homeContent.querySelector('.home-welcome');
+    const homeWidgets = homeContent.querySelector('.home-widgets-grid');
+    if (homeWelcome) homeWelcome.style.display = 'none';
+    if (homeWidgets) homeWidgets.style.display = 'none';
+
+    let contenedor = homeContent.querySelector('#configuracionContainer');
+    if (!contenedor) {
+      const wrapper = document.createElement('div');
+      wrapper.id = 'configuracionSection';
+      wrapper.innerHTML = document.getElementById('configuracionHtml') ? document.getElementById('configuracionHtml').innerHTML : '';
+      homeContent.appendChild(wrapper);
+      contenedor = wrapper.querySelector('#configuracionContainer');
+      inicializarVistaConfiguracion_();
+    } else {
+      contenedor.style.display = 'flex';
+    }
+    cargarVistaConfiguracion_();
+    if (contenedor) contenedor.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function ocultarVistaConfiguracion() {
+    const contenedor = document.getElementById('configuracionContainer');
+    if (contenedor) contenedor.style.display = 'none';
+  }
+
+  function inicializarVistaConfiguracion_() {
+    const hora = document.getElementById('configHora');
+    for (let h = 0; h < 24; h++) {
+      const o = document.createElement('option');
+      o.value = String(h);
+      o.textContent = (h % 12 === 0 ? 12 : h % 12) + ':00 ' + (h < 12 ? 'a. m.' : 'p. m.');
+      hora.appendChild(o);
+    }
+    document.getElementById('configActivos').addEventListener('change', pintarEstadoConfiguracion_);
+    document.getElementById('configBtnGuardar').addEventListener('click', guardarConfiguracion_);
+    document.getElementById('configBtnPrevisualizar').addEventListener('click', previsualizarRecordatorios_);
+    document.getElementById('configBtnEnviarAhora').addEventListener('click', confirmarEnvioAhora_);
+  }
+
+  function pintarEstadoConfiguracion_() {
+    const caja = document.getElementById('configEstado');
+    if (!caja) return;
+    const encendido = document.getElementById('configActivos').checked;
+    caja.className = 'config-estado ' + (encendido ? 'encendido' : 'apagado');
+    const dia = document.getElementById('configDia');
+    const hora = document.getElementById('configHora');
+    caja.textContent = encendido
+      ? 'Encendido: se enviará cada ' + dia.options[dia.selectedIndex].text.toLowerCase() + ' a las ' + hora.options[hora.selectedIndex].text + '.'
+      : 'Apagado: no se enviará ningún recordatorio hasta que lo enciendas y guardes.';
+  }
+
+  function pintarHotelesConfiguracion_(seleccionados) {
+    const caja = document.getElementById('configHoteles');
+    if (!configHotelesDisponibles_.length) { caja.innerHTML = '<p class="aviso-vacio">No hay propiedades registradas.</p>'; return; }
+    const porModulo = {};
+    configHotelesDisponibles_.forEach(function (h) { (porModulo[h.modulo || 'Otras'] = porModulo[h.modulo || 'Otras'] || []).push(h); });
+    caja.innerHTML = Object.keys(porModulo).map(function (modulo) {
+      return '<div><div class="config-hoteles-modulo">' + escaparHtml(modulo) + '</div><div class="config-hoteles-lista">' +
+        porModulo[modulo].map(function (h) {
+          return '<label class="config-chip"><input type="checkbox" value="' + escaparHtml(h.idHotel) + '"' +
+            (seleccionados.indexOf(String(h.idHotel)) !== -1 ? ' checked' : '') + '><span>' + escaparHtml(h.nombre) + '</span></label>';
+        }).join('') + '</div></div>';
+    }).join('');
+  }
+
+  function cargarVistaConfiguracion_() {
+    const token = getCurrentUserToken();
+    Promise.all([llamarServidorConfig_('obtenerConfiguracionSistema', token), llamarServidorConfig_('obtenerHotelesParaRegistro')])
+      .then(function (res) {
+        const cfg = res[0];
+        if (!cfg || !cfg.success) { showNotification((cfg && cfg.message) || 'No se pudo cargar la configuración.', 'error', 3500); return; }
+        const v = {};
+        cfg.items.forEach(function (i) { v[i.clave] = i.valor; });
+        configHotelesDisponibles_ = (res[1] && res[1].hoteles) || [];
+
+        document.getElementById('configActivos').checked = String(v.recordatorios_activos).toLowerCase() === 'si';
+        document.getElementById('configDia').value = v.recordatorios_dia || 'lunes';
+        document.getElementById('configHora').value = String(parseInt(v.recordatorios_hora, 10) || 0);
+        document.getElementById('configDiasInactividad').value = v.dias_inactividad || '30';
+        document.getElementById('configDiasEscalamiento').value = v.dias_escalamiento || '60';
+        document.getElementById('configExcluidos').value = String(v.correos_excluidos || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).join('\n');
+        document.getElementById('configResumen').value = String(v.resumen_destinatarios || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).join('\n');
+        pintarHotelesConfiguracion_(String(v.hoteles_piloto || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean));
+        pintarEstadoConfiguracion_();
+        const r = document.getElementById('configResultado');
+        if (r) r.hidden = true;
+      })
+      .catch(function () { showNotification('Error de conexión al cargar la configuración.', 'error', 3500); });
+  }
+
+  function valoresDeConfiguracion_() {
+    const lineas = function (id) { return document.getElementById(id).value.split(/[\n,;]/).map(function (s) { return s.trim(); }).filter(Boolean).join(', '); };
+    return {
+      recordatorios_activos: document.getElementById('configActivos').checked ? 'si' : 'no',
+      recordatorios_dia: document.getElementById('configDia').value,
+      recordatorios_hora: document.getElementById('configHora').value,
+      dias_inactividad: document.getElementById('configDiasInactividad').value,
+      dias_escalamiento: document.getElementById('configDiasEscalamiento').value,
+      hoteles_piloto: Array.prototype.map.call(document.querySelectorAll('#configHoteles input:checked'), function (c) { return c.value; }).join(', '),
+      correos_excluidos: lineas('configExcluidos'),
+      resumen_destinatarios: lineas('configResumen')
+    };
+  }
+
+  function guardarConfiguracion_() {
+    return llamarServidorConfig_('guardarConfiguracionSistema', getCurrentUserToken(), valoresDeConfiguracion_())
+      .then(function (r) {
+        if (r && r.success) { showNotification('Configuración guardada', 'success', 2200); pintarEstadoConfiguracion_(); return true; }
+        showNotification((r && r.message) || 'No se pudo guardar', 'error', 3800);
+        return false;
+      })
+      .catch(function () { showNotification('Error de conexión', 'error', 3000); return false; });
+  }
+
+  function previsualizarRecordatorios_() {
+    // Primero se guarda lo que hay en pantalla, para que el simulacro use esos mismos valores
+    guardarConfiguracion_().then(function (guardado) {
+      if (!guardado) return;
+      llamarServidorConfig_('previsualizarRecordatorios', getCurrentUserToken())
+        .then(pintarPrevisualizacion_)
+        .catch(function () { showNotification('Error de conexión', 'error', 3000); });
+    });
+  }
+
+  function pintarPrevisualizacion_(r) {
+    const caja = document.getElementById('configResultado');
+    if (!caja) return;
+    caja.hidden = false;
+    if (!r || !r.success) { caja.innerHTML = '<p class="config-aviso">' + escaparHtml((r && r.message) || 'No se pudo calcular.') + '</p>'; return; }
+    const personas = r.envios.map(function (e) {
+      return '<li><strong>' + escaparHtml(e.nombre || e.email) + (e.escalado ? ' · superadministrador' : '') + '</strong><span>' + escaparHtml(e.email) + '</span><br><span>' +
+        e.hoteles.map(function (h) { return escaparHtml(h.nombre) + (h.diasSinActividad === null ? '' : ' (' + h.diasSinActividad + ' d)'); }).join(', ') + '</span></li>';
+    }).join('');
+    caja.innerHTML =
+      '<h4>Así quedaría esta semana</h4>' +
+      '<p>' + r.hotelesInactivos + ' de ' + r.hotelesTotales + ' propiedades con ' + r.umbralDias + ' días o más sin actividad' +
+        (r.piloto.length ? ' (solo del piloto)' : '') + '. Se enviarían <strong>' + r.envios.length + '</strong> correo' + (r.envios.length === 1 ? '' : 's') + '. No se envió nada.</p>' +
+      (personas ? '<ul>' + personas + '</ul>' : '<p>Nadie recibiría un correo con esta configuración.</p>') +
+      (r.sinResponsable.length ? '<p class="config-aviso">Sin administrador asignado: ' + r.sinResponsable.map(escaparHtml).join(', ') + '.</p>' : '') +
+      (r.omitidos.length ? '<p>Omitidos por estar en la lista de excluidos: ' + r.omitidos.map(function (o) { return escaparHtml(o.email); }).join(', ') + '.</p>' : '');
+    caja.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function confirmarEnvioAhora_() {
+    showConfirmation('Se enviarán ahora los recordatorios a los administradores que correspondan, aunque ya se hayan enviado esta semana. ¿Continuar?', 'Enviar recordatorios', function () {
+      guardarConfiguracion_().then(function (guardado) {
+        if (!guardado) return;
+        llamarServidorConfig_('enviarRecordatoriosAhora', getCurrentUserToken()).then(function (r) {
+          if (r && r.success) showNotification('Se enviaron ' + r.enviados + ' correo' + (r.enviados === 1 ? '' : 's'), 'success', 3500);
+          else showNotification((r && r.message) || 'No se pudo enviar', 'error', 3800);
+        }).catch(function () { showNotification('Error de conexión', 'error', 3000); });
+      });
+    });
+  }
+</script>

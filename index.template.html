@@ -24,6 +24,7 @@
   <?!= include('styles/Apartados') ?>
   <?!= include('styles/Notifications') ?>
   <?!= include('styles/Espera') ?>
+  <?!= include('styles/Configuracion') ?>
 </head>
 <body>
   <!-- Pantalla de Carga -->
@@ -65,6 +66,11 @@
     <div id="usuariosHtml" style="display: none;">
       <?!= include('views/Usuarios') ?>
     </div>
+    <!-- Contenedor oculto para el apartado de Configuración (solo superadministradores) -->
+    <div id="configuracionHtml" style="display: none;">
+      <?!= include('views/Configuracion') ?>
+    </div>
+
     <!-- Contenedor oculto para el apartado de Logs -->
     <div id="logsHtml" style="display: none;">
       <?!= include('views/Logs') ?>
@@ -110,6 +116,7 @@
   <?!= include('scripts/SolicitarAcceso') ?>
   <?!= include('scripts/GestionHoteles') ?>
   <?!= include('scripts/Logs') ?>
+  <?!= include('scripts/Configuracion') ?>
   <?!= include('scripts/Actividad') ?>
   <?!= include('scripts/GooglePicker') ?>
   <?!= include('scripts/App') ?>
