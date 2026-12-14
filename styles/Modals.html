@@ -129,7 +129,32 @@ dialog.dialogo-pleno .aviso-modal { max-height: 92vh; }
   line-height: 1.5;
 }
 
-.confirmacion-titulo {
+.confirmacion-icono {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.confirmacion-aviso { background: var(--home-accent-gold-light); color: var(--home-accent-gold); }
+.confirmacion-peligro { background: rgba(200, 55, 55, 0.12); color: #c83737; }
+
+.btn-home-peligro {
+  background: #c83737;
+  color: #FFFFFF;
+  border: none;
+  box-shadow: 0 4px 14px rgba(200, 55, 55, 0.28);
+}
+
+.btn-home-peligro:hover {
+  background: #b02c2c;
+  transform: translateY(-2px);
+}
+
+.modal-content .confirmacion-titulo {
   font-size: 18px;
   font-weight: 800;
   color: var(--home-text);
@@ -140,7 +165,7 @@ dialog.dialogo-pleno .aviso-modal { max-height: 92vh; }
 .modal-actions {
   display: flex;
   gap: 12px;
-  justify-content: center;
+  justify-content: stretch;
   margin-top: 24px;
 }
 
@@ -169,6 +194,7 @@ dialog.dialogo-pleno .aviso-modal { max-height: 92vh; }
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 120px;
+  flex: 1;
 }
 
 .btn-home-ghost {

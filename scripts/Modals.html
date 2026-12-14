@@ -95,7 +95,10 @@
    * en vez de tener un modal dedicado por cada acción que necesita confirmación (logout, quitar
    * de favoritos, etc.), todas comparten este mismo.
    */
-  function showConfirmation(mensaje, titulo, onConfirm) {
+  // opciones: {tipo:'peligro'|'aviso', textoConfirmar}. Sin tipo, se deduce: si el texto habla de eliminar/quitar/borrar es "peligro".
+  function showConfirmation(mensaje, titulo, onConfirm, opciones) {
+    opciones = opciones || {};
+    const tipo = opciones.tipo || (/elimin|borr|quit|revoc|denegar|descart|sin terminar/i.test((titulo || '') + ' ' + (mensaje || '')) ? 'peligro' : 'aviso');
     let modal = document.getElementById("confirmacionGenericaModal");
     if (!modal) {
       modal = document.createElement("dialog");
@@ -103,6 +106,7 @@
       modal.className = "modal-overlay";
       modal.innerHTML =
         '<div class="modal-content">' +
+          '<span class="confirmacion-icono" id="confirmacionGenericaIcono" aria-hidden="true"></span>' +
           '<p class="confirmacion-titulo" id="confirmacionGenericaTitulo"></p>' +
           '<p id="confirmacionGenericaMensaje"></p>' +
           '<div class="modal-actions">' +
@@ -121,7 +125,15 @@
     document.getElementById("confirmacionGenericaTitulo").textContent = titulo || "¿Estás seguro?";
     document.getElementById("confirmacionGenericaMensaje").textContent = mensaje || "";
 
+    const icono = document.getElementById("confirmacionGenericaIcono");
+    icono.className = "confirmacion-icono confirmacion-" + tipo;
+    icono.innerHTML = tipo === "peligro"
+      ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>'
+      : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12" y2="16.01"/></svg>';
     const btnConfirmar = document.getElementById("confirmacionGenericaConfirmar");
+    btnConfirmar.textContent = opciones.textoConfirmar || "Confirmar";
+    btnConfirmar.classList.toggle("btn-home-peligro", tipo === "peligro");
+    btnConfirmar.classList.toggle("btn-home-primary", tipo !== "peligro");
     btnConfirmar.onclick = function () {
       cerrarConfirmacionGenerica();
       if (typeof onConfirm === "function") onConfirm();

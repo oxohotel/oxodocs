@@ -585,6 +585,8 @@
         if (typeof abrirPanelLateral === 'function') {
           abrirPanelLateral({
             titulo: 'Gestión y Permisos del Usuario',
+            subtitulo: 'Rol, estado y hoteles a los que puede entrar.',
+            icono: 'usuario',
             ancho: 'medio',
             html: htmlPanel,
             onAbrir: function (panel) {
@@ -1004,6 +1006,7 @@
 
     abrirPanelLateral({
       titulo: 'Restablecer Contraseña',
+      icono: 'llave',
       ancho: 'estrecho',
       html: html,
       onAbrir: function (panel) {
@@ -1201,6 +1204,8 @@
 
         abrirPanelLateral({
           titulo: 'Nuevo Usuario',
+          subtitulo: 'Crea la cuenta y define a qué hoteles accede.',
+          icono: 'usuario',
           ancho: 'medio',
           html: htmlPanel,
           onAbrir: function (panel) {
