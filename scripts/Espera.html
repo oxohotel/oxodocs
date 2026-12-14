@@ -1,12 +1,14 @@
 <script>
   // ==================== Espera al servidor: una acción en curso no deja hacer otra ====================
-  // Mientras una ACCIÓN de la persona (cerrar sesión, iniciar sesión, crear, renombrar, eliminar, guardar…) espera la respuesta del
-  // servidor, la pantalla no acepta más clics, dobles clics, arrastres, envíos de formularios ni Enter/Espacio sobre botones y enlaces.
-  // Así no se pueden lanzar varias consultas a la vez ni tocar otra cosa a medias. Si la espera pasa de 300 ms se ve el cursor de
-  // progreso y una barra arriba; la barra no aparece en las acciones rápidas.
+  // Mientras CUALQUIER petición de la persona espera la respuesta del servidor (entrar a una sección, buscar, abrir o editar algo,
+  // cerrar sesión, crear, renombrar, eliminar, guardar…), la pantalla no acepta más clics, dobles clics, arrastres, envíos de
+  // formularios ni Enter/Espacio sobre botones y enlaces. Así no se pueden lanzar varias consultas a la vez ni tocar otra cosa a
+  // medias, y se evita la carga excesiva de peticiones. Si la espera pasa de 300 ms se ve el cursor de progreso y una barra arriba;
+  // la barra no aparece en las peticiones rápidas.
   //
-  // - Las LECTURAS (obtener…, búsqueda, registros de actividad) y las subidas de archivos NO bloquean: tienen su propia carga o esqueleto.
-  //   Qué es lectura se decide por el nombre de la función del backend (ver esLecturaDeFondo_).
+  // - Solo quedan fuera las llamadas que la persona no espera ni ve: precarga del índice de búsqueda, comprobación de versión,
+  //   registros de actividad/auditoría, avisos vistos y las subidas de archivos (que muestran su propio avance). Ver LLAMADAS_DE_FONDO_.
+  //   Una petición nueva en la lista de acciones del backend BLOQUEA por defecto; para dejarla fuera hay que añadirla ahí a propósito.
   // - Cerrar una ventana o cancelar siempre se puede (ver ES_SALIDA_).
   // - Si el servidor no responde, el bloqueo se suelta solo a los 45 s para no dejar la pantalla inutilizable.
   // - Solo se frenan los gestos reales de la persona (isTrusted): el código de la app puede seguir encadenando pasos.
@@ -17,11 +19,11 @@
   const ESPERA_TOPE_MS_ = 45000;
   const ESPERA_AVISO_MS_ = 300;
   const ES_SALIDA_ = '.btn-cerrar-modal, .btn-cancelar, .btn-cancelar-modal, .aviso-cerrar, .panel-lateral-cerrar, [data-permitir-espera]';
-  const LECTURAS_DE_FONDO_ = ['buscarGlobal', 'registrarActividad', 'registrarAuditoria', 'marcarAvisosVistos',
-    'guardarArchivoEnDrive', 'guardarArchivosMultiplesDesdeDrive'];
+  const LLAMADAS_DE_FONDO_ = ['obtenerVersionCacheGlobal', 'obtenerIndiceDeBusqueda', 'registrarActividad', 'registrarAuditoria',
+    'marcarAvisosVistos', 'guardarArchivoEnDrive', 'guardarArchivosMultiplesDesdeDrive'];
 
-  function esLecturaDeFondo_(nombre) {
-    return /^obtener/.test(nombre) || LECTURAS_DE_FONDO_.indexOf(nombre) !== -1;
+  function esLlamadaDeFondo_(nombre) {
+    return LLAMADAS_DE_FONDO_.indexOf(nombre) !== -1;
   }
 
   /** Empieza una espera. Devuelve la función que la suelta (solo cuenta una vez). */
@@ -81,7 +83,7 @@
         if (encadenar[nombre]) return encadenar[nombre];
         return function () {
           const args = arguments;
-          const soltar = esLecturaDeFondo_(nombre) ? null : esperaEmpezar_();
+          const soltar = esLlamadaDeFondo_(nombre) ? null : esperaEmpezar_();
           let ejecutor = original;
           // Con una acción en curso, los manejadores sueltan la espera antes de seguir. Sin manejador de error propio se
           // conserva el aviso que daba el puente (cuadro de notificación) para que un fallo no pase en silencio.
