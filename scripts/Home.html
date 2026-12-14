@@ -73,6 +73,17 @@
     return momento + ", " + primerNombre;
   }
 
+  /** El saludo se calcula al entrar; si la pestaña queda abierta, se corrige solo al cambiar la franja (mañana, tarde, noche). */
+  function refrescarSaludo_() {
+    const el = document.getElementById("homeSaludo");
+    const user = typeof getCurrentUserSession === "function" ? getCurrentUserSession() : null;
+    if (!el || !user || !user.Nombre_Completo) return;
+    const texto = textoSaludo_(user.Nombre_Completo.split(" ")[0]);
+    if (el.textContent !== texto) el.textContent = texto;
+  }
+  setInterval(refrescarSaludo_, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refrescarSaludo_(); });
+
   var listaPropiedades_ = null;
 
   function pintarTarjetasPropiedades_(tarjetas, ctx) {

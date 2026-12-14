@@ -157,6 +157,7 @@
 
   function guardarCambiosPerfil() {
     const nombre = document.getElementById('inputNombreCompleto').value.trim();
+    document.getElementById('errorNombreCompleto')?.classList.remove('visible');
     const sesion = getCurrentUserSession();
     if (!sesion) return;
 
@@ -303,7 +304,9 @@
   }
 
   function mostrarError(elementId, mensaje) {
-    const errorElement = document.getElementById('error' + elementId.charAt(0).toUpperCase() + elementId.slice(1));
+    // El aviso de "inputContrasenaActual" vive en "errorContrasenaActual" (antes se buscaba "errorInputContrasenaActual" y nunca se mostraba).
+    const base = elementId.replace(/^input/, '');
+    const errorElement = document.getElementById('error' + base.charAt(0).toUpperCase() + base.slice(1));
     if (errorElement) {
       errorElement.textContent = mensaje;
       errorElement.classList.add('visible');

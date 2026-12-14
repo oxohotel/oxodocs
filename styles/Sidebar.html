@@ -418,73 +418,6 @@
   flex-shrink: 0;
 }
 
-.sidebar-soporte {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  margin: 6px 12px;
-  padding: 9px 14px;
-  border-radius: 14px;
-  background: var(--home-bg);
-  border: 1px solid var(--home-border);
-  transition: gap 0.25s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-  cursor: pointer;
-  text-decoration: none;
-  color: inherit;
-}
-
-button.sidebar-soporte {
-  width: calc(100% - 24px);
-  font: inherit;
-  text-align: left;
-  color: inherit;
-}
-
-.sidebar-soporte-video {
-  margin-bottom: 0;
-}
-
-.sidebar-soporte:hover {
-  background: var(--home-active-bg);
-  border-color: var(--home-accent-gold);
-  transform: translateY(-1px);
-}
-
-.home-sidebar.expandida .sidebar-soporte {
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.sidebar-soporte:active {
-  transform: scale(0.97);
-}
-
-.sidebar-soporte-texto {
-  opacity: 0;
-  width: 0;
-  overflow: hidden;
-  transition: opacity 0.25s ease;
-}
-
-.home-sidebar.expandida .sidebar-soporte-texto {
-  opacity: 1;
-  width: auto;
-}
-
-.soporte-title {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--home-text);
-  white-space: nowrap;
-}
-
-.soporte-subtitle {
-  font-size: 12px;
-  color: var(--home-text-muted);
-  white-space: nowrap;
-}
-
 /* ==================== REDISEÑO: títulos de sección, marca activa dorada, contadores ==================== */
 .sidebar-brand:focus-visible { outline: 2px solid var(--home-accent-gold); outline-offset: -2px; }
 .sidebar-seccion-titulo {
@@ -520,10 +453,6 @@ button.sidebar-soporte {
 
 .sidebar-item:focus-visible,
 .sidebar-subitem:focus-visible,
-.sidebar-soporte:focus-visible {
-  outline: 2px solid var(--home-accent-gold);
-  outline-offset: 2px;
-}
 
 /* ==================== RESPONSIVE: en pantallas estrechas el menú es un cajón que se abre con el botón ☰ ==================== */
 .sidebar-velo { display: none; }
@@ -571,8 +500,6 @@ button.sidebar-soporte {
   .home-sidebar.movil-abierto .sidebar-label { opacity: 1; flex: 1; width: auto; }
   .home-sidebar.movil-abierto .sidebar-chevron { opacity: 1; width: auto; overflow: visible; }
   .home-sidebar.movil-abierto .sidebar-seccion-titulo { opacity: 1; height: 14px; margin: 8px 8px 0; background: none; font-size: 10.5px; }
-  .home-sidebar.movil-abierto .sidebar-soporte { justify-content: flex-start; gap: 12px; }
-  .home-sidebar.movil-abierto .sidebar-soporte-texto { opacity: 1; width: auto; }
   .home-sidebar.movil-abierto .sidebar-subitem { min-height: 40px; display: flex; align-items: center; }
   .home-sidebar.movil-abierto .sidebar-group.abierto .sidebar-submenu {
     max-height: 1400px !important; opacity: 1 !important; margin: 4px 0 8px !important; visibility: visible !important;

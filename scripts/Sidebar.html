@@ -198,10 +198,8 @@
     const navLogs = document.getElementById("navLogs");
     if (navLogs) navLogs.classList.toggle("oculto", !tieneAcceso);
 
-    // Gestión de hoteles: solo Superadministrador (rol 3)
+    // Configuración (y desde ahí la gestión de hoteles): solo Superadministrador (rol 3)
     const esSuperadmin = rol === "3" || rol === "Superadministrador";
-    const btnGestionHoteles = document.getElementById("btnGestionHoteles");
-    if (btnGestionHoteles) btnGestionHoteles.classList.toggle("oculto", !esSuperadmin);
 
     const navConfiguracion = document.getElementById("navConfiguracion");
     if (navConfiguracion) navConfiguracion.classList.toggle("oculto", !esSuperadmin);

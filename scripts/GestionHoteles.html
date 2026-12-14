@@ -312,8 +312,10 @@
     });
   }
 
-  (function () {
-    var boton = document.getElementById('btnGestionHoteles');
-    if (boton) boton.addEventListener('click', function (e) { e.preventDefault(); abrirPanelGestionHoteles(); });
-  })();
+  // La gestión de hoteles se abre desde Configuración > Propiedades (botón #btnGestionHoteles de views/Configuracion.html).
+  // Delegado: la vista de Configuración se monta bajo demanda, así que el botón aún no existe cuando carga este script.
+  document.addEventListener('click', function (e) {
+    var boton = e.target.closest && e.target.closest('#btnGestionHoteles');
+    if (boton) { e.preventDefault(); abrirPanelGestionHoteles(); }
+  });
 </script>

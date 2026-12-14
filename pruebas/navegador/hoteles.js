@@ -84,28 +84,29 @@ const dormir = ms => new Promise(r => setTimeout(r, ms));
     hoteles: [...g.querySelectorAll('.btn-hotel-carpetas')].map(b => b.textContent.trim()),
     unico: g.classList.contains('sidebar-group-unico')
   })));
-  const botonVisible = page => page.evaluate(() => { const b = document.getElementById('btnGestionHoteles'); return !!b && !b.classList.contains('oculto'); });
+  const botonVisible = page => page.evaluate(() => !document.getElementById('navConfiguracion').classList.contains('oculto'));
+  const abrirGestion = async page => { await page.evaluate(() => document.getElementById('navConfiguracion').click()); await page.waitForSelector('#btnGestionHoteles', { visible: true }); await page.evaluate(() => document.getElementById('btnGestionHoteles').click()); };
 
   // ---------- Usuario normal: no ve el botón ----------
   {
     const { page } = await nuevaPagina({ ...SESION, ID_Rol: 1, Rol_ID: 1, Rol: 'Usuario' });
-    ok(!(await botonVisible(page)), 'rol 1: el botón (+) está oculto');
+    ok(!(await botonVisible(page)), 'rol 1: Configuración (y con ella la gestión de hoteles) está oculta');
     await page.close();
   }
   // ---------- Administrador (rol 2): tampoco ----------
   {
     const { page } = await nuevaPagina({ ...SESION, ID_Rol: 2, Rol_ID: 2, Rol: 'Administrador' });
-    ok(!(await botonVisible(page)), 'rol 2: el botón (+) está oculto');
+    ok(!(await botonVisible(page)), 'rol 2: Configuración (y con ella la gestión de hoteles) está oculta');
     await page.close();
   }
 
   // ---------- Superadmin ----------
   const { page, errores } = await nuevaPagina(SESION);
-  ok(await botonVisible(page), 'rol 3: el botón (+) está visible');
+  ok(await botonVisible(page), 'rol 3: Configuración, con «Gestionar hoteles», está disponible');
   await page.hover('#homeSidebar'); await dormir(500);
   await page.screenshot({ path: path.join(OUT, '1-sidebar-boton.png'), clip: { x: 0, y: 0, width: 330, height: 330 } });
 
-  await page.evaluate(() => document.getElementById('btnGestionHoteles').click());
+  await abrirGestion(page);
   await page.waitForSelector('#panelLateral .gh-panel', { visible: true });
   await dormir(500);
   ok((await page.$$eval('#ghLista .gh-modulo', e => e.length)) === 3, 'el panel lista los 3 módulos de hoteles (sin Corporativo)');

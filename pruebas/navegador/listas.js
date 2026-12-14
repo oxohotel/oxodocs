@@ -110,6 +110,22 @@ const LOGS = Array.from({ length: 60 }, (_, i) => ({
   const filasDesde = await page.$$eval('.log-fila', n => n.length);
   ok(filasDesde > 0 && filasDesde < 60, '4d. el filtro de fecha «desde» reduce la lista: ' + filasDesde);
 
+  // 6. Modales del perfil: los avisos de validación se muestran y el apartado se llama «Bitácora»
+  ok(await page.$eval('#navLogs .sidebar-label', n => n.textContent.trim()) === 'Bitácora', '6a. el menú dice «Bitácora»');
+  await page.evaluate(() => mostrarVistaPerfil()); await dormir(1200);
+  await page.evaluate(() => abrirModalCambiarContrasena()); await dormir(400);
+  await page.click('#btnConfirmarContrasena'); await dormir(300);
+  ok(await page.$eval('#errorContrasenaActual', n => n.classList.contains('visible') && /actual/i.test(n.textContent)), '6b. sin contraseña actual se muestra el aviso');
+  await page.type('#inputContrasenaActual', 'x'); await page.type('#inputContrasenaNueva', 'corta'); await page.click('#btnConfirmarContrasena'); await dormir(300);
+  ok(await page.$eval('#errorContrasenaNueva', n => n.classList.contains('visible') && /8 caracteres/.test(n.textContent)), '6c. una contraseña corta muestra el aviso');
+  ok((await page.$eval('#modalCambiarContrasena .modal-content', n => getComputedStyle(n).textAlign)) === 'left', '6d. el modal del perfil se alinea a la izquierda');
+  await page.keyboard.press('Escape'); await dormir(400);
+  await page.evaluate(() => abrirModalEditarPerfil()); await dormir(400);
+  await page.$eval('#inputNombreCompleto', n => { n.value = 'ab'; });
+  await page.click('#btnGuardarPerfil'); await dormir(300);
+  ok(await page.$eval('#errorNombreCompleto', n => n.classList.contains('visible')), '6e. un nombre muy corto muestra el aviso');
+  await page.keyboard.press('Escape'); await dormir(300);
+
   ok(errores.length === 0, '5. sin errores de JavaScript' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await browser.close(); server.close();
   console.log(fallos ? '\n' + fallos + ' FALLO(S)' : '\nTODO OK'); process.exit(fallos ? 1 : 0);
