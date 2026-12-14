@@ -1,5 +1,29 @@
 <script>
+  /** Cajón del menú en pantallas estrechas: botón ☰ abre, el velo / Escape / elegir un destino cierran. */
+  function inicializarMenuMovil_() {
+    const boton = document.getElementById("btnMenuMovil");
+    const lateral = document.getElementById("homeSidebar");
+    const velo = document.getElementById("sidebarVelo");
+    if (!boton || !lateral || !velo || boton.dataset.listo) return;
+    boton.dataset.listo = "1";
+    function fijar(abierto) {
+      lateral.classList.toggle("movil-abierto", abierto);
+      velo.classList.toggle("visible", abierto);
+      boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+    }
+    boton.addEventListener("click", function () { fijar(!lateral.classList.contains("movil-abierto")); });
+    velo.addEventListener("click", function () { fijar(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lateral.classList.contains("movil-abierto")) fijar(false); });
+    // Elegir un destino (no abrir/cerrar un grupo) cierra el cajón
+    lateral.addEventListener("click", function (e) {
+      const destino = e.target.closest && e.target.closest(".sidebar-subitem:not(.sidebar-subitem-vacio), a.sidebar-item, .sidebar-group-unico > .sidebar-item, .sidebar-soporte");
+      if (destino) fijar(false);
+    });
+    window.addEventListener("resize", function () { if (window.innerWidth > 900) fijar(false); });
+  }
+
   function inicializarSidebar() {
+    inicializarMenuMovil_();
     document.querySelectorAll("[data-toggle-submenu]").forEach(function (boton) {
       boton.addEventListener("click", function (e) {
         e.preventDefault();
@@ -321,6 +345,7 @@
 
     // Aviso del Inicio si la persona no tiene ninguna propiedad (scripts/SolicitarAcceso.html)
     if (typeof actualizarAvisoSinPropiedades_ === 'function') actualizarAvisoSinPropiedades_(modulos);
+    if (typeof renderizarPropiedadesInicio_ === 'function') renderizarPropiedadesInicio_(modulos);
 
     // Se vuelve a marcar el hotel que estaba seleccionado (el menú se repinta entero al recargar los datos).
     if (idHotelActivo) {

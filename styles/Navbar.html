@@ -465,13 +465,18 @@ textarea.aviso-campo { resize: vertical; }
   background: var(--danger-light);
 }
 
+.navbar-menu-movil { display: none; flex-shrink: 0; }
+
+@media (max-width: 900px) {
+  .navbar-menu-movil { display: inline-flex; }
+  .home-navbar { padding: 12px 16px; gap: 12px; }
+}
+
 @media (max-width: 640px) {
-  .home-navbar {
-    padding: 14px 18px;
-    gap: 12px;
-  }
-  .navbar-search {
-    display: none;
-  }
+  .home-navbar { padding: 10px 12px; gap: 8px; }
+  .navbar-search { padding: 8px 14px; min-width: 0; }
+  .navbar-search-atajo { display: none; }
+  .navbar-actions { gap: 6px; flex-shrink: 0; }
+  #btnRecargar { display: none; }
 }
 </style>

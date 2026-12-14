@@ -8,7 +8,11 @@
       <section class="home-welcome">
         <div class="home-welcome-text">
           <h1 id="homeSaludo">¡Bienvenido!</h1>
-          <p>Estamos impulsando la gestión eficiente de documentos. Este proyecto centraliza y agiliza todos nuestros flujos de trabajo digitales, asegurando que cada contrato, informe y recurso esté al alcance de tu mano.</p>
+          <p id="homeSubtitulo">Aquí tienes los documentos de tus propiedades en un solo lugar: encuéntralos, súbelos y compártelos sin salir de OXO Docs.</p>
+          <div class="home-acciones">
+            <button type="button" class="btn-home-primary" id="btnInicioBuscar">Buscar un documento</button>
+            <button type="button" class="btn-home-secundario oculto" id="btnInicioSubir">Ir a mi propiedad</button>
+          </div>
           <span class="home-welcome-rule"></span>
         </div>
       </section>
@@ -23,6 +27,14 @@
           <p>Pide acceso a las propiedades que necesitas. El administrador de cada una revisará tu solicitud.</p>
         </div>
         <button type="button" class="btn-home-primary" id="btnSolicitarAccesoAviso">Solicitar acceso</button>
+      </section>
+
+      <section class="home-propiedades oculto" id="seccionPropiedades" aria-labelledby="tituloPropiedades">
+        <div class="home-seccion-cabecera">
+          <h2 id="tituloPropiedades">Mis propiedades</h2>
+          <span class="home-seccion-ayuda">Entra a una propiedad para ver y subir sus documentos</span>
+        </div>
+        <div class="home-propiedades-grid" id="propiedadesGrid"></div>
       </section>
 
       <section class="home-widgets-grid">

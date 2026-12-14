@@ -1,3 +1,4 @@
+<div class="sidebar-velo" id="sidebarVelo" aria-hidden="true"></div>
 <aside class="home-sidebar" id="homeSidebar">
   <div class="sidebar-brand">
     <img id="sidebarLogoCerrado" class="brand-logo brand-logo-cerrado" src="https://acabrales-oxohotel.github.io/repo-imagenes/logo-oxodocs.png" alt="OXO Docs">
@@ -15,7 +16,7 @@
       <span class="sidebar-label">Inicio</span>
     </a>
 
-    <div class="sidebar-divider"></div>
+    <p class="sidebar-seccion-titulo">Explorar</p>
 
     <div class="sidebar-toolbar">
       <input type="search" id="sidebarBuscador" name="q_sidebar_hotel" class="sidebar-buscador" placeholder="Buscar hotel..." autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" role="searchbox">
@@ -81,7 +82,7 @@
       </div>
     </div>
 
-    <div class="sidebar-divider"></div>
+    <p class="sidebar-seccion-titulo">Mi espacio</p>
 
     <a href="#" class="sidebar-item" id="navFavoritos">
       <span class="sidebar-icon">
@@ -95,6 +96,10 @@
       </span>
       <span class="sidebar-label">Recientes</span>
     </a>
+
+    <!-- Sección de administración: el título se oculta solo si ninguno de sus accesos está visible (CSS :has). -->
+    <div class="sidebar-seccion-admin">
+    <p class="sidebar-seccion-titulo">Administración</p>
 
     <!-- Solo se muestra a Administrador/Superadministrador — ver revelarNavsDeAdministracionSiCorresponde
          en scripts/Sidebar.html, que le quita esta clase según el rol de la sesión activa. -->
@@ -120,6 +125,7 @@
       </span>
       <span class="sidebar-label">Configuración</span>
     </a>
+    </div>
   </nav>
 
   <!-- Videotutorial: se ve dentro de la herramienta (ventana con el video de YouTube incrustado; ver scripts/Videotutorial.html) -->

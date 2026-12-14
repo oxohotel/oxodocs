@@ -28,7 +28,7 @@ function parchear(data) {
   await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'networkidle2' });
   await page.evaluate(s => { localStorage.clear(); localStorage.setItem('currentUser', JSON.stringify(s)); localStorage.setItem('appCacheVersion', JSON.stringify('1')); }, SESION);
   await page.reload({ waitUntil: 'networkidle2' });
-  await page.waitForSelector('#navUsuarios:not(.oculto)'); await page.click('#navUsuarios');
+  await page.waitForSelector('#navUsuarios:not(.oculto)'); await page.hover('.home-sidebar'); await new Promise(r => setTimeout(r, 600)); await page.click('#navUsuarios');
   await page.waitForSelector('.usuario-fila'); await new Promise(r => setTimeout(r, 800));
   const celdas = await page.evaluate(() => [...document.querySelectorAll('.usuario-fila')].map(f => ({ n: f.querySelector('.usuario-nombre').textContent.trim(), h: (f.querySelector('.btn-config-hoteles, .badge-hoteles-info, .badge-hoteles-yo') || {}).textContent?.replace(/\s+/g, ' ').trim() })));
   const de = n => celdas.find(c => c.n.startsWith(n)).h;

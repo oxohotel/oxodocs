@@ -418,8 +418,8 @@
   align-items: center;
   justify-content: center;
   gap: 0;
-  margin: 12px;
-  padding: 14px;
+  margin: 6px 12px;
+  padding: 9px 14px;
   border-radius: 14px;
   background: var(--home-bg);
   border: 1px solid var(--home-border);
@@ -480,9 +480,96 @@ button.sidebar-soporte {
   white-space: nowrap;
 }
 
+/* ==================== REDISEÑO: títulos de sección, marca activa dorada, contadores ==================== */
+.sidebar-seccion-titulo {
+  margin: 8px 8px 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--home-text-muted);
+  height: 14px;
+  line-height: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.home-sidebar:hover .sidebar-seccion-titulo { opacity: 1; }
+/* Con la barra recogida el título se reemplaza por una línea fina, para que se vean los grupos igual */
+.home-sidebar:not(:hover) .sidebar-seccion-titulo {
+  height: 1px;
+  margin: 6px 14px;
+  background: var(--home-border);
+  opacity: 1;
+  font-size: 0;
+}
+.sidebar-seccion-admin { display: flex; flex-direction: column; gap: 6px; }
+.sidebar-seccion-admin:not(:has(.sidebar-item:not(.oculto))) { display: none; }
+
+.sidebar-item.active,
+.sidebar-group.active > .sidebar-item {
+  box-shadow: inset 3px 0 0 var(--home-accent-gold);
+}
+
+.sidebar-item:focus-visible,
+.sidebar-subitem:focus-visible,
+.sidebar-soporte:focus-visible {
+  outline: 2px solid var(--home-accent-gold);
+  outline-offset: 2px;
+}
+
+/* ==================== RESPONSIVE: en pantallas estrechas el menú es un cajón que se abre con el botón ☰ ==================== */
+.sidebar-velo { display: none; }
+
 @media (max-width: 900px) {
-  .home-sidebar {
-    display: none;
+  .home-sidebar,
+  .home-sidebar:hover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 86vw);
+    height: 100%;
+    padding: 16px 0;
+    transform: translateX(-102%);
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.28s;
+    visibility: hidden;
+    z-index: 300;
+    box-shadow: none;
+  }
+  .home-sidebar.movil-abierto {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+    box-shadow: var(--home-shadow-md);
+  }
+  .sidebar-velo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 24, 22, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 290;
+  }
+  .sidebar-velo.visible { opacity: 1; pointer-events: auto; }
+
+  /* El cajón siempre se ve completo (el estado "recogido por hover" no existe en pantallas táctiles) */
+  .home-sidebar .sidebar-brand { justify-content: flex-start; padding: 0 24px 16px; }
+  .home-sidebar .brand-logo-cerrado { display: none; }
+  .home-sidebar .brand-logo-abierto { display: block; }
+  .home-sidebar .sidebar-toolbar { opacity: 1; max-height: 70px; overflow: visible; }
+  .home-sidebar .sidebar-item { justify-content: flex-start; gap: 14px; min-height: 44px; }
+  .home-sidebar .sidebar-label { opacity: 1; flex: 1; width: auto; }
+  .home-sidebar .sidebar-chevron { opacity: 1; width: auto; overflow: visible; }
+  .home-sidebar .sidebar-seccion-titulo { opacity: 1; height: 14px; margin: 8px 8px 0; background: none; font-size: 10.5px; }
+  .home-sidebar .sidebar-soporte { justify-content: flex-start; gap: 12px; }
+  .home-sidebar .sidebar-soporte-texto { opacity: 1; width: auto; }
+  .home-sidebar .sidebar-subitem { min-height: 40px; display: flex; align-items: center; }
+  .home-sidebar .sidebar-group.abierto .sidebar-submenu {
+    max-height: 1400px !important; opacity: 1 !important; margin: 4px 0 8px !important; visibility: visible !important;
   }
 }
 </style>

@@ -66,6 +66,50 @@
     pendientes.forEach(function (fn) { try { fn(); } catch (e) {} });
   }
 
+  /** Saludo según la hora del día: "Buenos días, Carolina". */
+  function textoSaludo_(primerNombre) {
+    const h = new Date().getHours();
+    const momento = h < 12 ? "Buenos días" : (h < 19 ? "Buenas tardes" : "Buenas noches");
+    return momento + ", " + primerNombre;
+  }
+
+  /** "Mis propiedades" del Inicio: una tarjeta por hotel permitido (un clic y entras). Se repinta cada vez que llega la lista del menú. */
+  function renderizarPropiedadesInicio_(modulos) {
+    const seccion = document.getElementById("seccionPropiedades");
+    const grid = document.getElementById("propiedadesGrid");
+    if (!seccion || !grid || !Array.isArray(modulos)) return;
+    const tarjetas = [];
+    modulos.forEach(function (m) {
+      (m.hoteles || []).forEach(function (h) { tarjetas.push({ idHotel: h.idHotel, nombre: h.nombre, modulo: m.nombre || m.modulo || "" }); });
+    });
+    seccion.classList.toggle("oculto", tarjetas.length === 0);
+    grid.innerHTML = tarjetas.map(function (t) {
+      return '<button type="button" class="propiedad-card" data-hotel-id="' + escaparHtml(t.idHotel) + '" data-hotel-nombre="' + escaparHtml(t.nombre) + '">' +
+        '<span class="propiedad-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></span>' +
+        '<span class="propiedad-texto"><span class="propiedad-nombre" style="display:block">' + escaparHtml(t.nombre) + '</span><span class="propiedad-modulo">' + escaparHtml(t.modulo) + '</span></span>' +
+        '<span class="propiedad-flecha" aria-hidden="true">&#8250;</span></button>';
+    }).join("");
+    grid.querySelectorAll(".propiedad-card").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const idHotel = b.dataset.hotelId, nombre = b.dataset.hotelNombre;
+        const lateral = document.querySelector('.btn-hotel-carpetas[data-hotel-id="' + idHotel + '"]');
+        if (lateral && typeof seleccionarItemSidebar === "function") seleccionarItemSidebar(lateral);
+        mostrarVistaCarpetasHotel(idHotel, nombre);
+        const user = getCurrentUserSession();
+        if (user) registrarActividadSilenciosa(user.ID_Usuario, "Hotel", idHotel, "Abrió");
+      });
+    });
+    // Atajo del saludo: con una sola propiedad, un botón lleva directo a ella
+    const btnIr = document.getElementById("btnInicioSubir");
+    if (btnIr) {
+      btnIr.classList.toggle("oculto", tarjetas.length !== 1);
+      if (tarjetas.length === 1) {
+        btnIr.textContent = "Ir a " + tarjetas[0].nombre;
+        btnIr.onclick = function () { const c = grid.querySelector(".propiedad-card"); if (c) c.click(); };
+      }
+    }
+  }
+
   function iniciarVistaHome() {
     _inicioCargado = false;
     const user = getCurrentUserSession();
@@ -75,7 +119,7 @@
     const primerNombre = user && user.Nombre_Completo ? user.Nombre_Completo.split(" ")[0] : "de nuevo";
     const inicial = user && user.Nombre_Completo ? user.Nombre_Completo.trim().charAt(0).toUpperCase() : "U";
 
-    if (saludoEl) saludoEl.textContent = `¡Bienvenido ${primerNombre}!`;
+    if (saludoEl) saludoEl.textContent = textoSaludo_(primerNombre);
     if (avatarEl) avatarEl.textContent = inicial;
     if (nombreDropdownEl && user) nombreDropdownEl.textContent = user.Nombre_Completo;
 
@@ -88,6 +132,11 @@
     // (ni siquiera llega a correr). Un pequeño desfase evita la ráfaga simultánea.
     cargarDatosInicio_();
     inicializarAtajosWidgets();
+    const btnBuscar = document.getElementById("btnInicioBuscar");
+    if (btnBuscar && !btnBuscar.dataset.listo) {
+      btnBuscar.dataset.listo = "1";
+      btnBuscar.addEventListener("click", function () { const i = document.getElementById("navbarSearchInput"); if (i) i.focus(); });
+    }
   }
 
   /** Pinta de inmediato lo guardado de la visita anterior y pide TODO el Inicio al servidor en una sola llamada

@@ -61,7 +61,7 @@ async function abrirPagina(browser, server, rol) {
     s = await abrirPagina(browser, server, 3);
     const { page, errores, llamadas } = s;
     ok(await page.$eval('#navConfiguracion', n => !n.classList.contains('oculto')), '2. el superadministrador sí ve «Configuración»');
-    await page.click('#navConfiguracion'); await page.waitForSelector('#configuracionContainer'); await dormir(900);
+    await page.hover('.home-sidebar'); await dormir(600); await page.click('#navConfiguracion'); await page.waitForSelector('#configuracionContainer'); await dormir(900);
     ok(await page.$eval('#configuracionContainer', n => getComputedStyle(n).display !== 'none'), '3. al pulsarla se abre la pantalla');
     ok(llamadas.some(l => l.action === 'obtenerConfiguracionSistema') && llamadas.some(l => l.action === 'obtenerHotelesParaRegistro'), '3b. pide la configuración y la lista de propiedades');
     const estado = await page.evaluate(() => ({
@@ -110,7 +110,7 @@ async function abrirPagina(browser, server, rol) {
     await page.click('#navInicio'); await dormir(500);
     ok(await page.$eval('#configuracionContainer', n => getComputedStyle(n).display === 'none'), '9. al volver a Inicio, la pantalla de Configuración se cierra');
     await page.click('#navLogs'); await dormir(600);
-    await page.click('#navConfiguracion'); await dormir(600);
+    await page.hover('.home-sidebar'); await dormir(600); await page.click('#navConfiguracion'); await dormir(600);
     await page.click('#navLogs'); await dormir(600);
     ok(await page.$eval('#configuracionContainer', n => getComputedStyle(n).display === 'none'), '9b. al ir a Logs, también se cierra');
     ok(errores.length === 0, '10. sin errores de JavaScript en la página' + (errores.length ? ': ' + errores[0] : ''));

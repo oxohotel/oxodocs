@@ -164,7 +164,7 @@
           const saludoEl = document.getElementById('homeSaludo');
           const nombreDropdownEl = document.getElementById('navbarUserName');
           if (nombreDropdownEl) nombreDropdownEl.textContent = nombre;
-          if (saludoEl) saludoEl.textContent = `¡Bienvenido ${nombre.split(' ')[0]}!`;
+          if (saludoEl) saludoEl.textContent = (typeof textoSaludo_ === 'function') ? textoSaludo_(nombre.split(' ')[0]) : `¡Bienvenido ${nombre.split(' ')[0]}!`;
 
           showNotification('✅ Cambios guardados correctamente', 'success', 3000);
           cerrarModal(document.getElementById('modalEditarPerfil'));
