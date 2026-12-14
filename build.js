@@ -29,7 +29,9 @@ function resolveInclude(filePath) {
 
   const fullPath = path.join(ROOT_DIR, candidate);
   if (fs.existsSync(fullPath)) {
-    return fs.readFileSync(fullPath, 'utf-8');
+    // Normaliza CRLF → LF: así el build sale idéntico sin importar cómo git
+    // haya hecho el checkout en cada computador (core.autocrlf).
+    return fs.readFileSync(fullPath, 'utf-8').replace(/\r\n/g, '\n');
   }
 
   console.warn(`⚠️ Archivo de inclusión no encontrado: ${filePath} (${fullPath})`);
@@ -297,7 +299,7 @@ function build() {
     fs.mkdirSync(DIST_DIR, { recursive: true });
   }
 
-  const rawHtml = fs.readFileSync(ENTRY_HTML, 'utf-8');
+  const rawHtml = fs.readFileSync(ENTRY_HTML, 'utf-8').replace(/\r\n/g, '\n');
   let compiledHtml = compileTemplate(rawHtml);
 
   // Inyectar el Polyfill de API Bridge justo después de abrir <head> o antes de los scripts
