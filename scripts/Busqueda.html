@@ -61,6 +61,74 @@
     return { hoteles: filtrar(indiceBusqueda_.datos.hoteles), carpetas: filtrar(indiceBusqueda_.datos.carpetas) };
   }
 
+  /** Escapa el texto y marca (<mark>) lo que coincide con lo escrito, sin distinguir mayúsculas ni tildes. */
+  function resaltarBusqueda_(texto, termino) {
+    const t = String(texto == null ? "" : texto);
+    const n = normalizarBusqueda_(t), q = normalizarBusqueda_(termino || "");
+    if (!q || n.length !== t.length) return escaparHtml(t); // si la normalización cambió el largo no se puede alinear: sin resaltado
+    const i = n.indexOf(q);
+    if (i === -1) return escaparHtml(t);
+    return escaparHtml(t.slice(0, i)) + "<mark>" + escaparHtml(t.slice(i, i + q.length)) + "</mark>" + escaparHtml(t.slice(i + q.length));
+  }
+
+  var MAX_BUSQUEDAS_RECIENTES_ = 5;
+
+  /** Lo último que esta persona abrió desde el buscador (se borra al cerrar sesión, como las demás copias de la vista). */
+  function leerBusquedasRecientes_() {
+    const r = typeof leerCacheVista_ === "function" ? leerCacheVista_("busquedas") : null;
+    return Array.isArray(r) ? r.slice(0, MAX_BUSQUEDAS_RECIENTES_) : [];
+  }
+  function recordarBusqueda_(item) {
+    if (typeof guardarCacheVista_ !== "function" || !item || !item.idHotel) return;
+    const clave = function (x) { return x.idHotel + "|" + (x.idCarpeta || ""); };
+    const lista = leerBusquedasRecientes_().filter(function (x) { return clave(x) !== clave(item); });
+    lista.unshift({ idHotel: item.idHotel, nombreHotel: item.nombreHotel, idCarpeta: item.idCarpeta || "", nombre: item.nombre });
+    guardarCacheVista_("busquedas", lista.slice(0, MAX_BUSQUEDAS_RECIENTES_));
+  }
+
+  /** Con el campo vacío: lo último abierto desde aquí o, si aún no hay nada, las primeras propiedades de la persona. */
+  function mostrarSugerenciasBusqueda_() {
+    const resultados = document.getElementById("navbarSearchResultados");
+    if (!resultados) return;
+    let items = leerBusquedasRecientes_();
+    let titulo = "Abiertos hace poco";
+    if (!items.length) {
+      titulo = "Tus propiedades";
+      items = [];
+      (typeof _modulosHotelesCache !== "undefined" ? _modulosHotelesCache : []).forEach(function (m) {
+        (m.hoteles || []).forEach(function (h) { if (items.length < 5) items.push({ idHotel: h.idHotel, nombreHotel: h.nombre, nombre: h.nombre, idCarpeta: "" }); });
+      });
+    }
+    if (!items.length) { resultados.classList.remove("abierto"); return; }
+    resultados.innerHTML = '<p class="busqueda-grupo-titulo">' + titulo + '</p>' + items.map(function (x) {
+      const esCarpeta = !!x.idCarpeta;
+      return '<button type="button" class="busqueda-resultado" data-id-hotel="' + escaparHtml(x.idHotel) + '" data-nombre-hotel="' + escaparHtml(x.nombreHotel) + '" data-id-carpeta="' + escaparHtml(x.idCarpeta || "") + '" data-nombre="' + escaparHtml(x.nombre) + '">' +
+        '<span class="busqueda-resultado-icon">' + (esCarpeta ? ICONO_RESULTADO_CARPETA : ICONO_RESULTADO_HOTEL) + '</span>' +
+        '<span class="busqueda-resultado-textos"><span class="busqueda-resultado-nombre">' + escaparHtml(x.nombre) + '</span>' +
+        (esCarpeta ? '<span class="busqueda-resultado-meta">' + escaparHtml(x.nombreHotel) + '</span>' : '') + '</span></button>';
+    }).join("") + PIE_BUSQUEDA_;
+    resultados.classList.add("abierto");
+    enlazarResultadosBusqueda_();
+  }
+
+  var PIE_BUSQUEDA_ = '<p class="busqueda-pie"><span><kbd>↑</kbd> <kbd>↓</kbd> moverte</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> cerrar</span></p>';
+
+  function enlazarResultadosBusqueda_() {
+    const resultados = document.getElementById("navbarSearchResultados");
+    if (!resultados) return;
+    resultados.querySelectorAll(".busqueda-resultado").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        recordarBusqueda_({ idHotel: btn.dataset.idHotel, nombreHotel: btn.dataset.nombreHotel, idCarpeta: btn.dataset.idCarpeta, nombre: btn.dataset.nombre });
+        irAHotelDesdeBusqueda(btn.dataset.idHotel, btn.dataset.nombreHotel, btn.dataset.idCarpeta);
+        resultados.classList.remove("abierto");
+        const input = document.getElementById("navbarSearchInput");
+        if (input) input.value = "";
+        const limpiar = document.getElementById("navbarSearchLimpiar");
+        if (limpiar) limpiar.hidden = true;
+      });
+    });
+  }
+
   function inicializarBusquedaGlobal() {
     const input = document.getElementById("navbarSearchInput");
     const wrapper = document.getElementById("navbarSearchWrapper");
@@ -77,6 +145,11 @@
       }
     }, 250);
 
+    const limpiar = document.getElementById("navbarSearchLimpiar");
+    if (limpiar) limpiar.addEventListener("click", function () {
+      input.value = ""; limpiar.hidden = true; input.focus(); mostrarSugerenciasBusqueda_();
+    });
+
     // Evita que el click-fuera-cierra-dropdowns global cierre esto al escribir/hacer clic adentro.
     wrapper.addEventListener("click", function (e) { e.stopPropagation(); });
 
@@ -90,9 +163,10 @@
 
       const termino = input.value.trim();
       clearTimeout(temporizadorBusquedaGlobal);
+      if (limpiar) limpiar.hidden = !input.value;
 
       if (termino.length < 2) {
-        resultados.classList.remove("abierto");
+        if (!termino) mostrarSugerenciasBusqueda_(); else resultados.classList.remove("abierto");
         return;
       }
 
@@ -104,6 +178,7 @@
 
     input.addEventListener("focus", function () {
       if (input.value.trim().length >= 2) resultados.classList.add("abierto");
+      else if (!input.value.trim()) mostrarSugerenciasBusqueda_();
       cargarIndiceBusqueda_(false); // al enfocar el buscador se renueva el índice por detrás si tiene más de 2 minutos
     });
 
@@ -193,9 +268,9 @@
     if (hoteles.length) {
       html += '<p class="busqueda-grupo-titulo">Hoteles</p>';
       html += hoteles.map(function (h) {
-        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + escaparHtml(h.idHotel) + '" data-nombre-hotel="' + escaparHtml(h.nombre) + '">' +
+        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + escaparHtml(h.idHotel) + '" data-nombre-hotel="' + escaparHtml(h.nombre) + '" data-nombre="' + escaparHtml(h.nombre) + '">' +
           '<span class="busqueda-resultado-icon">' + ICONO_RESULTADO_HOTEL + '</span>' +
-          '<span class="busqueda-resultado-textos"><span class="busqueda-resultado-nombre">' + escaparHtml(h.nombre) + '</span></span>' +
+          '<span class="busqueda-resultado-textos"><span class="busqueda-resultado-nombre">' + resaltarBusqueda_(h.nombre, termino) + '</span></span>' +
         '</button>';
       }).join("");
     }
@@ -203,27 +278,19 @@
     if (carpetas.length) {
       html += '<p class="busqueda-grupo-titulo">Carpetas</p>';
       html += carpetas.map(function (c) {
-        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + escaparHtml(c.idHotel) + '" data-nombre-hotel="' + escaparHtml(c.nombreHotel) + '" data-id-carpeta="' + escaparHtml(c.idCarpeta || '') + '">' +
+        return '<button type="button" class="busqueda-resultado" data-id-hotel="' + escaparHtml(c.idHotel) + '" data-nombre-hotel="' + escaparHtml(c.nombreHotel) + '" data-id-carpeta="' + escaparHtml(c.idCarpeta || '') + '" data-nombre="' + escaparHtml(c.nombre) + '">' +
           '<span class="busqueda-resultado-icon">' + ICONO_RESULTADO_CARPETA + '</span>' +
           '<span class="busqueda-resultado-textos">' +
-            '<span class="busqueda-resultado-nombre">' + escaparHtml(c.nombre) + '</span>' +
+            '<span class="busqueda-resultado-nombre">' + resaltarBusqueda_(c.nombre, termino) + '</span>' +
             '<span class="busqueda-resultado-meta">' + escaparHtml(c.nombreHotel) + '</span>' +
           '</span>' +
         '</button>';
       }).join("");
     }
 
-    resultados.innerHTML = html;
+    resultados.innerHTML = html + PIE_BUSQUEDA_;
     resultados.classList.add("abierto");
-
-    resultados.querySelectorAll(".busqueda-resultado").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        irAHotelDesdeBusqueda(btn.dataset.idHotel, btn.dataset.nombreHotel, btn.dataset.idCarpeta);
-        resultados.classList.remove("abierto");
-        const input = document.getElementById("navbarSearchInput");
-        if (input) input.value = "";
-      });
-    });
+    enlazarResultadosBusqueda_();
   }
 
   /** Abre las carpetas del hotel encontrado y sincroniza el resaltado de la sidebar con él. */

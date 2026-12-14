@@ -122,6 +122,16 @@
     if (saludoEl) saludoEl.textContent = textoSaludo_(primerNombre);
     if (avatarEl) avatarEl.textContent = inicial;
     if (nombreDropdownEl && user) nombreDropdownEl.textContent = user.Nombre_Completo;
+    const rolEl = document.getElementById("navbarUserRol"), rolBarra = document.getElementById("navbarUsuarioRol"), nomBarra = document.getElementById("navbarUsuarioNombre");
+    const rolTxt = user && user.Rol ? String(user.Rol) : "";
+    if (rolEl) rolEl.textContent = rolTxt;
+    if (rolBarra) rolBarra.textContent = rolTxt;
+    if (nomBarra && user) nomBarra.textContent = user.Nombre_Completo || "";
+    const textoBarra = document.getElementById("btnPerfilTexto");
+    if (textoBarra && !textoBarra.dataset.listo) {
+      textoBarra.dataset.listo = "1";
+      textoBarra.addEventListener("click", function (e) { e.stopPropagation(); const b = document.getElementById("btnPerfil"); if (b) b.click(); });
+    }
 
     mostrarSkeletonWidgets();
     if (typeof revelarNavsDeAdministracionSiCorresponde === "function") revelarNavsDeAdministracionSiCorresponde();
