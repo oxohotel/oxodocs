@@ -30,6 +30,7 @@
       wrapper.innerHTML = document.getElementById('configuracionHtml') ? document.getElementById('configuracionHtml').innerHTML : '';
       homeContent.appendChild(wrapper);
       contenedor = wrapper.querySelector('#configuracionContainer');
+      if (contenedor) contenedor.style.display = '';
       inicializarVistaConfiguracion_();
     } else {
       contenedor.style.display = 'flex';
@@ -39,7 +40,9 @@
   }
 
   function ocultarVistaConfiguracion() {
-    const contenedor = document.getElementById('configuracionContainer');
+    // Solo la vista ya montada dentro de .home-content: getElementById devolvería antes la copia de la plantilla oculta
+    // (#configuracionHtml) y le dejaría el display:none, que luego se clonaba al montar la vista y la dejaba invisible.
+    const contenedor = document.querySelector('.home-content #configuracionContainer');
     if (contenedor) contenedor.style.display = 'none';
   }
 

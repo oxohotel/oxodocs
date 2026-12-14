@@ -54,4 +54,16 @@
 }
 .chip-correo button:hover { background: rgba(0, 0, 0, 0.1); }
 .chips-editor input { flex: 1; min-width: 160px; border: none; outline: none; background: transparent; font: inherit; font-size: 14px; color: var(--home-text); padding: 4px 2px; }
+
+/* ==================== Celular ==================== */
+@media (max-width: 640px) {
+  .lista-barra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .lista-filtro select, .lista-filtro input[type="date"] { min-width: 0; max-width: none; width: 100%; }
+  .lista-limpiar { grid-column: 1 / -1; }
+  .paginador { justify-content: center; }
+  .paginador-info { width: 100%; text-align: center; }
+  .panel-subir-archivo-footer { justify-content: stretch; }
+  .panel-subir-archivo-footer > button { flex: 1; }
+  .nueva-carpeta-acciones > button { flex: 1; }
+}
 </style>

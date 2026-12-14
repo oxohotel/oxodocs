@@ -126,6 +126,11 @@ const LOGS = Array.from({ length: 60 }, (_, i) => ({
   ok(await page.$eval('#errorNombreCompleto', n => n.classList.contains('visible')), '6e. un nombre muy corto muestra el aviso');
   await page.keyboard.press('Escape'); await dormir(300);
 
+  // 7. Configuración se ve aunque antes se haya visitado otra sección (la plantilla oculta no debe quedar con display:none)
+  await page.evaluate(() => document.getElementById('navUsuarios').click()); await dormir(800);
+  await page.evaluate(() => document.getElementById('navConfiguracion').click()); await dormir(1200);
+  ok(await page.evaluate(() => { const c = document.querySelector('.home-content #configuracionContainer'); return !!c && c.offsetHeight > 200; }), '7. Configuración se muestra tras haber visitado Usuarios');
+
   ok(errores.length === 0, '5. sin errores de JavaScript' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await browser.close(); server.close();
   console.log(fallos ? '\n' + fallos + ' FALLO(S)' : '\nTODO OK'); process.exit(fallos ? 1 : 0);

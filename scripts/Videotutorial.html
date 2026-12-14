@@ -41,7 +41,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    const btn = document.getElementById("btnVideoTutorial");
-    if (btn) btn.addEventListener("click", abrirVideotutorial_);
+    ["btnVideoTutorial", "btnVideoTutorialMovil"].forEach(function (id) {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener("click", abrirVideotutorial_);
+    });
   });
 </script>

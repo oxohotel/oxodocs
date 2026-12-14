@@ -517,6 +517,9 @@ textarea.aviso-campo { resize: vertical; }
   .navbar-search { padding: 8px 14px; min-width: 0; }
   .navbar-search-atajo { display: none; }
   .navbar-actions { gap: 6px; flex-shrink: 0; }
-  #btnRecargar { display: none; }
+  #btnRecargar, #btnVideoTutorial, #btnManualUsuario { display: none; }
 }
+
+.dropdown-item.solo-movil { display: none; text-decoration: none; }
+@media (max-width: 640px) { .dropdown-item.solo-movil { display: block; } }
 </style>
