@@ -40,17 +40,37 @@
     if (contenedor) contenedor.style.display = 'none';
   }
 
+  var listaLogs_ = null;
+
   function inicializarVistaLogs_() {
-    const input = document.getElementById('inputBuscadorLogs');
-    if (input) {
-      input.addEventListener('input', function () {
-        const termino = input.value.trim().toLowerCase();
-        document.querySelectorAll('#logsGrid .log-fila').forEach(function (fila) {
-          const visible = !termino || fila.textContent.toLowerCase().indexOf(termino) !== -1;
-          fila.classList.toggle('oculto-filtro', !visible);
-        });
-      });
-    }
+    const dia = function (v) { const d = new Date(v); return isNaN(d) ? null : d; };
+    listaLogs_ = crearListaFiltrable_({
+      entrada: 'inputBuscadorLogs', barra: 'logsFiltros', pie: 'logsPie', porPagina: 25,
+      textoDe: function (r) { return [r.usuarioNombre, r.usuarioEmail, r.tipo, r.descripcion, r.estado].join(' '); },
+      filtros: [
+        { clave: 'usuario', etiqueta: 'Usuario', tipo: 'select',
+          opciones: function (items) { return unicosOrdenados_(items.map(function (r) { return r.usuarioNombre || r.usuarioEmail || 'Sistema'; })); },
+          coincide: function (r, v) { return (r.usuarioNombre || r.usuarioEmail || 'Sistema') === v; } },
+        { clave: 'tipo', etiqueta: 'Acción', tipo: 'select',
+          opciones: function (items) { return unicosOrdenados_(items.map(function (r) { return r.tipo || ''; })); },
+          coincide: function (r, v) { return (r.tipo || '') === v; } },
+        { clave: 'estado', etiqueta: 'Estado', tipo: 'select',
+          opciones: function (items) { return unicosOrdenados_(items.map(function (r) { return r.estado || ''; })); },
+          coincide: function (r, v) { return (r.estado || '') === v; } },
+        { clave: 'desde', etiqueta: 'Desde', tipo: 'desde',
+          coincide: function (r, v) { const f = dia(r.fecha), d = dia(v + 'T00:00:00'); return !!f && !!d && f >= d; } },
+        { clave: 'hasta', etiqueta: 'Hasta', tipo: 'hasta',
+          coincide: function (r, v) { const f = dia(r.fecha), d = dia(v + 'T23:59:59'); return !!f && !!d && f <= d; } }
+      ],
+      render: function (pagina, todos, ctx) { pintarFilasLogs_(pagina, ctx); }
+    });
+  }
+
+  /** Valores distintos de una lista de textos, sin vacíos y en orden alfabético. */
+  function unicosOrdenados_(textos) {
+    const vistos = {};
+    textos.forEach(function (t) { if (t) vistos[t] = true; });
+    return Object.keys(vistos).sort(function (a, b) { return a.localeCompare(b, 'es'); });
   }
 
   function cargarVistaLogs() {
@@ -63,25 +83,26 @@
     // La copia queda solo en memoria (no en el navegador): es un dato de gestión y desaparece al cerrar la pestaña
     leerDatos_({
       accion: 'obtenerRegistrosAuditoria',
-      args: [sesion.ID_Usuario, 200],
+      args: [sesion.ID_Usuario, 500],
       clave: 'logs',
       copia: 'memoria',
       extraer: function (r) { return r.registros || []; },
       alEsperar: function () { esqueletoApartado_(grid); },
-      pintar: function (registros) { renderizarLogs_(registros); },
+      pintar: function (registros) { if (listaLogs_) listaLogs_.fijarItems(registros); else pintarFilasLogs_(registros, {}); },
       alError: function (mensaje, info) { mostrarErrorApartado(grid, info.red ? 'No se pudo cargar el historial.' : mensaje); }
     });
   }
 
-  function renderizarLogs_(registros) {
+  function pintarFilasLogs_(registros, ctx) {
     const grid = document.getElementById('logsGrid');
     if (!grid) return;
 
     if (!registros.length) {
-      grid.innerHTML = construirEstadoVacioApartado('Sin actividad todavía', 'Las acciones importantes van a aparecer aquí.');
+      grid.innerHTML = (ctx && ctx.hayFiltros)
+        ? '<p class="lista-sin-resultados">Ningún registro coincide con lo que buscas. Prueba quitando algún filtro.</p>'
+        : construirEstadoVacioApartado('Sin actividad todavía', 'Las acciones importantes van a aparecer aquí.');
       return;
     }
-
     grid.innerHTML = registros.map(function (r) {
       const fechaTexto = r.fecha ? new Date(r.fecha).toLocaleString('es-ES', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
       const quien = r.usuarioNombre || r.usuarioEmail || 'Sistema';

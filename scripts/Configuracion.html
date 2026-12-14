@@ -100,6 +100,7 @@
         document.getElementById('configDiasEscalamiento').value = v.dias_escalamiento || '60';
         document.getElementById('configExcluidos').value = String(v.correos_excluidos || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).join('\n');
         document.getElementById('configResumen').value = String(v.resumen_destinatarios || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).join('\n');
+        ['configExcluidos', 'configResumen'].forEach(function (id) { const c = crearEditorChips_(id); if (c) c.refrescar(); });
         pintarHotelesConfiguracion_(String(v.hoteles_piloto || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean));
         pintarEstadoConfiguracion_();
         const r = document.getElementById('configResultado');

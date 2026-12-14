@@ -11,7 +11,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.35-4.35"></path>
         </svg>
-        <input type="search" id="inputBuscadorUsuarios" name="q_usuarios" placeholder="Buscar por nombre o correo..." autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" role="searchbox">
+        <input type="search" id="inputBuscadorUsuarios" name="q_usuarios" placeholder="Buscar por nombre, correo u hotel..." autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" role="searchbox">
       </div>
 
       <button type="button" class="btn-nuevo-usuario-header" id="btnCrearUsuarioModal" title="Crear nuevo usuario">
@@ -23,6 +23,8 @@
       </button>
     </div>
   </div>
+
+  <div class="lista-barra" id="usuariosFiltros"></div>
 
   <div class="usuarios-tabla-contenedor">
     <div class="usuarios-lista-encabezado">
@@ -40,4 +42,6 @@
       <div class="apartado-skeleton"></div>
     </div>
   </div>
+
+  <div class="paginador" id="usuariosPie"></div>
 </div>

@@ -24,22 +24,27 @@
   z-index: 90;
 }
 
-.home-sidebar:hover {
+.home-sidebar.expandida {
   width: 290px;
-  box-shadow: var(--home-shadow-md);
 }
 
 .sidebar-brand {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--home-border);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 12px 24px;
   margin-bottom: 8px;
-  border-bottom: 1px solid var(--home-border);
   transition: padding 0.25s ease;
 }
 
-.home-sidebar:hover .sidebar-brand {
+.home-sidebar.expandida .sidebar-brand {
   justify-content: flex-start;
   padding: 0 24px 24px;
 }
@@ -60,11 +65,11 @@
   display: none;
 }
 
-.home-sidebar:hover .brand-logo-cerrado {
+.home-sidebar.expandida .brand-logo-cerrado {
   display: none;
 }
 
-.home-sidebar:hover .brand-logo-abierto {
+.home-sidebar.expandida .brand-logo-abierto {
   display: block;
 }
 
@@ -151,7 +156,7 @@
   transition: opacity 0.25s ease, max-height 0.3s ease;
 }
 
-.home-sidebar:hover .sidebar-toolbar {
+.home-sidebar.expandida .sidebar-toolbar {
   opacity: 1;
   max-height: 70px;
   overflow: visible;
@@ -251,7 +256,7 @@
   display: none;
 }
 
-.home-sidebar:hover .sidebar-item {
+.home-sidebar.expandida .sidebar-item {
   justify-content: flex-start;
   gap: 14px;
 }
@@ -300,11 +305,11 @@
   transition: opacity 0.25s ease;
 }
 
-.home-sidebar:hover .sidebar-label {
+.home-sidebar.expandida .sidebar-label {
   opacity: 1;
 }
 
-.home-sidebar:not(:hover) .sidebar-label {
+.home-sidebar:not(.expandida) .sidebar-label {
   flex: 0 0 0;
   width: 0;
 }
@@ -317,11 +322,11 @@
   opacity: 0;
 }
 
-.home-sidebar:hover .sidebar-chevron {
+.home-sidebar.expandida .sidebar-chevron {
   opacity: 1;
 }
 
-.home-sidebar:not(:hover) .sidebar-chevron {
+.home-sidebar:not(.expandida) .sidebar-chevron {
   width: 0;
   overflow: hidden;
 }
@@ -346,14 +351,14 @@
               margin 0.25s ease;
 }
 
-.home-sidebar:hover .sidebar-group.abierto .sidebar-submenu {
+.home-sidebar.expandida .sidebar-group.abierto .sidebar-submenu {
   max-height: 1400px;
   opacity: 1;
   margin: 4px 0 8px;
   visibility: visible;
 }
 
-.home-sidebar:not(:hover) .sidebar-submenu {
+.home-sidebar:not(.expandida) .sidebar-submenu {
   max-height: 0 !important;
   opacity: 0 !important;
   margin: 0 !important;
@@ -446,7 +451,7 @@ button.sidebar-soporte {
   transform: translateY(-1px);
 }
 
-.home-sidebar:hover .sidebar-soporte {
+.home-sidebar.expandida .sidebar-soporte {
   justify-content: flex-start;
   gap: 12px;
 }
@@ -462,7 +467,7 @@ button.sidebar-soporte {
   transition: opacity 0.25s ease;
 }
 
-.home-sidebar:hover .sidebar-soporte-texto {
+.home-sidebar.expandida .sidebar-soporte-texto {
   opacity: 1;
   width: auto;
 }
@@ -481,6 +486,7 @@ button.sidebar-soporte {
 }
 
 /* ==================== REDISEÑO: títulos de sección, marca activa dorada, contadores ==================== */
+.sidebar-brand:focus-visible { outline: 2px solid var(--home-accent-gold); outline-offset: -2px; }
 .sidebar-seccion-titulo {
   margin: 8px 8px 0;
   font-size: 10.5px;
@@ -495,9 +501,9 @@ button.sidebar-soporte {
   opacity: 0;
   transition: opacity 0.25s ease;
 }
-.home-sidebar:hover .sidebar-seccion-titulo { opacity: 1; }
+.home-sidebar.expandida .sidebar-seccion-titulo { opacity: 1; }
 /* Con la barra recogida el título se reemplaza por una línea fina, para que se vean los grupos igual */
-.home-sidebar:not(:hover) .sidebar-seccion-titulo {
+.home-sidebar:not(.expandida) .sidebar-seccion-titulo {
   height: 1px;
   margin: 6px 14px;
   background: var(--home-border);
@@ -524,7 +530,7 @@ button.sidebar-soporte {
 
 @media (max-width: 900px) {
   .home-sidebar,
-  .home-sidebar:hover {
+  .home-sidebar.expandida {
     position: fixed;
     top: 0;
     left: 0;
@@ -557,18 +563,18 @@ button.sidebar-soporte {
   .sidebar-velo.visible { opacity: 1; pointer-events: auto; }
 
   /* El cajón siempre se ve completo (el estado "recogido por hover" no existe en pantallas táctiles) */
-  .home-sidebar .sidebar-brand { justify-content: flex-start; padding: 0 24px 16px; }
-  .home-sidebar .brand-logo-cerrado { display: none; }
-  .home-sidebar .brand-logo-abierto { display: block; }
-  .home-sidebar .sidebar-toolbar { opacity: 1; max-height: 70px; overflow: visible; }
-  .home-sidebar .sidebar-item { justify-content: flex-start; gap: 14px; min-height: 44px; }
-  .home-sidebar .sidebar-label { opacity: 1; flex: 1; width: auto; }
-  .home-sidebar .sidebar-chevron { opacity: 1; width: auto; overflow: visible; }
-  .home-sidebar .sidebar-seccion-titulo { opacity: 1; height: 14px; margin: 8px 8px 0; background: none; font-size: 10.5px; }
-  .home-sidebar .sidebar-soporte { justify-content: flex-start; gap: 12px; }
-  .home-sidebar .sidebar-soporte-texto { opacity: 1; width: auto; }
-  .home-sidebar .sidebar-subitem { min-height: 40px; display: flex; align-items: center; }
-  .home-sidebar .sidebar-group.abierto .sidebar-submenu {
+  .home-sidebar.movil-abierto .sidebar-brand { justify-content: flex-start; padding: 0 24px 16px; }
+  .home-sidebar.movil-abierto .brand-logo-cerrado { display: none; }
+  .home-sidebar.movil-abierto .brand-logo-abierto { display: block; }
+  .home-sidebar.movil-abierto .sidebar-toolbar { opacity: 1; max-height: 70px; overflow: visible; }
+  .home-sidebar.movil-abierto .sidebar-item { justify-content: flex-start; gap: 14px; min-height: 44px; }
+  .home-sidebar.movil-abierto .sidebar-label { opacity: 1; flex: 1; width: auto; }
+  .home-sidebar.movil-abierto .sidebar-chevron { opacity: 1; width: auto; overflow: visible; }
+  .home-sidebar.movil-abierto .sidebar-seccion-titulo { opacity: 1; height: 14px; margin: 8px 8px 0; background: none; font-size: 10.5px; }
+  .home-sidebar.movil-abierto .sidebar-soporte { justify-content: flex-start; gap: 12px; }
+  .home-sidebar.movil-abierto .sidebar-soporte-texto { opacity: 1; width: auto; }
+  .home-sidebar.movil-abierto .sidebar-subitem { min-height: 40px; display: flex; align-items: center; }
+  .home-sidebar.movil-abierto .sidebar-group.abierto .sidebar-submenu {
     max-height: 1400px !important; opacity: 1 !important; margin: 4px 0 8px !important; visibility: visible !important;
   }
 }

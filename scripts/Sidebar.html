@@ -22,13 +22,49 @@
     window.addEventListener("resize", function () { if (window.innerWidth > 900) fijar(false); });
   }
 
+  /** Menú lateral: se abre y se cierra con clic en el logo (como en FOX) y recuerda cómo lo dejó la persona. En pantallas estrechas es un cajón. */
+  var CLAVE_SIDEBAR_ = "oxodocs_sidebar_expandida";
+  function esEscritorio_() { return window.innerWidth > 900; }
+  function fijarSidebarExpandida_(expandida, guardar) {
+    const lateral = document.getElementById("homeSidebar");
+    const boton = document.getElementById("btnSidebarAlternar");
+    if (!lateral) return;
+    lateral.classList.toggle("expandida", expandida);
+    if (boton) boton.setAttribute("aria-expanded", expandida ? "true" : "false");
+    if (guardar) { try { localStorage.setItem(CLAVE_SIDEBAR_, expandida ? "1" : "0"); } catch (e) {} }
+  }
+  function inicializarAlternarSidebar_() {
+    const boton = document.getElementById("btnSidebarAlternar");
+    const lateral = document.getElementById("homeSidebar");
+    if (!boton || !lateral || boton.dataset.listo) return;
+    boton.dataset.listo = "1";
+    let guardado = null;
+    try { guardado = localStorage.getItem(CLAVE_SIDEBAR_); } catch (e) {}
+    fijarSidebarExpandida_(guardado !== "0", false);
+    boton.addEventListener("click", function () {
+      if (!esEscritorio_()) { const velo = document.getElementById("sidebarVelo"); if (velo) velo.click(); return; } // en el cajón, el logo lo cierra
+      fijarSidebarExpandida_(!lateral.classList.contains("expandida"), true);
+    });
+    // Con el menú recogido, el nombre de cada opción sale como ayuda al pasar el mouse
+    lateral.querySelectorAll(".sidebar-item").forEach(function (it) {
+      const et = it.querySelector(".sidebar-label");
+      if (et && !it.title) it.title = et.textContent.trim();
+    });
+  }
+
   function inicializarSidebar() {
+    inicializarAlternarSidebar_();
     inicializarMenuMovil_();
     document.querySelectorAll("[data-toggle-submenu]").forEach(function (boton) {
       boton.addEventListener("click", function (e) {
         e.preventDefault();
         const grupo = boton.closest(".sidebar-group");
         if (!grupo) return;
+        // Con el menú recogido, abrir un grupo primero expande el menú para poder ver sus hoteles
+        if (esEscritorio_() && !grupo.dataset.hotelUnicoId) {
+          const lat = document.getElementById("homeSidebar");
+          if (lat && !lat.classList.contains("expandida")) { fijarSidebarExpandida_(true, true); grupo.classList.add("abierto"); return; }
+        }
 
         // Módulos con un solo "hotel" (ej. Corporativo, una sola sede) no tienen nada que
         // desplegar: ir directo a sus áreas en vez de abrir un submenú de un solo elemento.

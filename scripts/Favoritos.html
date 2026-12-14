@@ -147,13 +147,19 @@
     if (contenedor) contenedor.style.display = 'none';
   }
 
+  var listaFavoritos_ = null;
+
   function inicializarVistaFavoritos_() {
-    const input = document.getElementById('inputBuscadorFavoritos');
-    if (input) {
-      input.addEventListener('input', function () {
-        filtrarApartado('#favoritosGrid', input.value);
-      });
-    }
+    listaFavoritos_ = crearListaFiltrable_({
+      entrada: 'inputBuscadorFavoritos', barra: 'favoritosFiltros', pie: 'favoritosPie', porPagina: 10,
+      textoDe: function (r) { return [r.nombre, r.contexto, r.tipoRecurso].join(' '); },
+      filtros: [
+        { clave: 'tipo', etiqueta: 'Tipo', tipo: 'select',
+          opciones: function (items) { return unicosOrdenados_(items.map(function (r) { return r.tipoRecurso || ''; })); },
+          coincide: function (r, v) { return (r.tipoRecurso || '') === v; } }
+      ],
+      render: function (pagina, todos, ctx) { pintarFavoritos_(pagina, ctx); }
+    });
   }
 
   function cargarVistaFavoritos() {
@@ -169,15 +175,19 @@
       clave: 'favoritosLista',
       extraer: function (r) { return r.favoritos || []; },
       alEsperar: function () { esqueletoApartado_(grid); },
-      pintar: function (favoritos) { renderizarFavoritos_(favoritos); },
+      pintar: function (favoritos) { if (listaFavoritos_) listaFavoritos_.fijarItems(favoritos); else pintarFavoritos_(favoritos, {}); },
       alError: function (mensaje, info) { mostrarErrorApartado(grid, info.red ? 'No se pudieron cargar tus favoritos.' : mensaje); }
     });
   }
 
-  function renderizarFavoritos_(favoritos) {
+  function pintarFavoritos_(favoritos, ctx) {
     const grid = document.getElementById('favoritosGrid');
     if (!grid) return;
 
+    if (!favoritos.length && ctx && ctx.hayFiltros) {
+      grid.innerHTML = '<p class="lista-sin-resultados">Ningún favorito coincide con lo que buscas.</p>';
+      return;
+    }
     if (!favoritos.length) {
       grid.innerHTML = construirEstadoVacioApartado('Aún no tienes favoritos', 'Marca carpetas o archivos con la estrella para encontrarlos aquí rápido.');
       return;

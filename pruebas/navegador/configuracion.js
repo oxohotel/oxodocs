@@ -80,7 +80,12 @@ async function abrirPagina(browser, server, rol) {
     // ---- Guardar
     await page.evaluate(() => { const a = document.getElementById('configActivos'); a.checked = true; a.dispatchEvent(new Event('change')); });
     ok(await page.$eval('#configEstado', n => /Encendido/.test(n.textContent) && /lunes/.test(n.textContent)), '5. al encender, el estado dice cuándo se enviará');
-    await page.type('#configExcluidos', '\notra@x.com');
+    await page.type('#configExcluidos ~ .chips-editor input', 'otra@x.com,mala');
+    const chipsVistos = await page.$$eval('#configExcluidos ~ .chips-editor .chip-correo', n => n.map(c => c.textContent.replace('×', '') + (c.classList.contains('invalido') ? '!' : '')));
+    ok(chipsVistos.join('|') === 'jcgalindo@oxohotel.com|otra@x.com', '5b. al escribir una coma, el correo queda como etiqueta: ' + chipsVistos.join('|'));
+    await page.click('#configExcluidos ~ .chips-editor input', { clickCount: 1 }); for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
+    ok(await page.$eval('#configExcluidos', n => n.value) === 'jcgalindo@oxohotel.com\notra@x.com', '5c. el texto a medias («mala») todavía no es una etiqueta ni se guarda');
+    await page.keyboard.press('Tab');
     await page.click('[value="H2"]');
     llamadas.length = 0;
     await page.click('#configBtnGuardar'); await dormir(900);

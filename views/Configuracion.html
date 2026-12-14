@@ -52,17 +52,17 @@
       <div class="config-hoteles" id="configHoteles" aria-live="polite"><div class="apartado-skeleton"></div></div>
     </div>
 
-    <label class="config-campo config-campo-ancho">
+    <div class="config-campo config-campo-ancho">
       <span>Correos que no reciben ningún correo automático</span>
-      <small>Uno por línea o separados por coma. Aplica a recordatorios y avisos del sistema.</small>
-      <textarea id="configExcluidos" rows="3" spellcheck="false" autocomplete="off"></textarea>
-    </label>
+      <small>Escribe un correo y pulsa Enter o coma: cada uno queda como una etiqueta. Aplica a recordatorios y avisos del sistema.</small>
+      <textarea id="configExcluidos" rows="3" spellcheck="false" autocomplete="off" aria-label="Correos que no reciben ningún correo automático"></textarea>
+    </div>
 
-    <label class="config-campo config-campo-ancho">
+    <div class="config-campo config-campo-ancho">
       <span>Resumen semanal con todas las propiedades inactivas</span>
       <small>Correos que reciben cada semana la lista completa. Vacío = nadie.</small>
-      <textarea id="configResumen" rows="2" spellcheck="false" autocomplete="off"></textarea>
-    </label>
+      <textarea id="configResumen" rows="2" spellcheck="false" autocomplete="off" aria-label="Correos que reciben el resumen semanal"></textarea>
+    </div>
 
     <div class="config-acciones">
       <button type="button" class="config-btn" id="configBtnPrevisualizar">Ver a quién le llegaría</button>

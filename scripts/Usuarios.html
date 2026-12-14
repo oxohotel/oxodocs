@@ -70,17 +70,44 @@
     if (contenedor) contenedor.style.display = 'none';
   }
 
+  var listaUsuarios_ = null;
+  var sesionListaUsuarios_ = null;
+
+  function nombresHotelesDeUsuario_(u) {
+    const lista = Array.isArray(u.hoteles_lista) ? u.hoteles_lista.slice() : [];
+    (Array.isArray(u.solicitudes) ? u.solicitudes : []).forEach(function (s) { if (s && s.nombre) lista.push(s.nombre); });
+    return lista;
+  }
+
   function inicializarVistaUsuarios_() {
-    const input = document.getElementById('inputBuscadorUsuarios');
-    if (input) {
-      input.addEventListener('input', function () {
-        const termino = input.value.trim().toLowerCase();
-        document.querySelectorAll('#usuariosGrid .usuario-fila').forEach(function (fila) {
-          const visible = !termino || fila.textContent.toLowerCase().indexOf(termino) !== -1;
-          fila.classList.toggle('oculto-filtro', !visible);
-        });
-      });
-    }
+    listaUsuarios_ = crearListaFiltrable_({
+      entrada: 'inputBuscadorUsuarios', barra: 'usuariosFiltros', pie: 'usuariosPie', porPagina: 10,
+      textoDe: function (u) { return [u.nombre, u.email, u.rol, ESTADOS_USUARIO_TEXTO[u.estado] || u.estado].concat(nombresHotelesDeUsuario_(u)).join(' '); },
+      filtros: [
+        { clave: 'rol', etiqueta: 'Rol', tipo: 'select',
+          opciones: function (items) { return unicosOrdenados_(items.map(function (u) { return u.rol || ''; })); },
+          coincide: function (u, v) { return (u.rol || '') === v; } },
+        { clave: 'estado', etiqueta: 'Estado', tipo: 'select',
+          opciones: function (items) {
+            return unicosOrdenados_(items.map(function (u) { return u.estado || ''; })).map(function (e) { return { valor: e, texto: ESTADOS_USUARIO_TEXTO[e] || e }; });
+          },
+          coincide: function (u, v) { return (u.estado || '') === v; } },
+        { clave: 'hotel', etiqueta: 'Hotel', tipo: 'select',
+          opciones: function (items) {
+            const todos = []; items.forEach(function (u) { nombresHotelesDeUsuario_(u).forEach(function (n) { todos.push(n); }); });
+            return unicosOrdenados_(todos);
+          },
+          coincide: function (u, v) { return nombresHotelesDeUsuario_(u).indexOf(v) !== -1; } },
+        { clave: 'solicitud', etiqueta: 'Solicitudes', tipo: 'select',
+          opciones: function () { return [{ valor: 'pendientes', texto: 'Con solicitud pendiente' }, { valor: 'sin-acceso', texto: 'Sin acceso a hoteles' }]; },
+          coincide: function (u, v) {
+            if (v === 'pendientes') return (Array.isArray(u.solicitudes) && u.solicitudes.length > 0) || String(u.estado) === 'Pendiente_Aprobacion';
+            const val = String(u.hoteles_permitidos || '').trim();
+            return v === 'sin-acceso' && !val && String(u.rol_id || u.id_rol || '') !== '3';
+          } }
+      ],
+      render: function (pagina, todos, ctx) { pintarFilasUsuarios_(pagina, sesionListaUsuarios_, ctx); }
+    });
 
     const btnCrear = document.getElementById('btnCrearUsuarioModal');
     if (btnCrear) {
@@ -140,11 +167,18 @@
   }
 
   function renderizarUsuarios_(usuarios, sesion) {
+    sesionListaUsuarios_ = sesion;
+    if (listaUsuarios_) listaUsuarios_.fijarItems(usuarios); else pintarFilasUsuarios_(usuarios, sesion, {});
+  }
+
+  function pintarFilasUsuarios_(usuarios, sesion, ctx) {
     const grid = document.getElementById('usuariosGrid');
     if (!grid) return;
 
     if (!usuarios.length) {
-      grid.innerHTML = construirEstadoVacioApartado('Sin usuarios', 'Todavía no hay usuarios registrados.');
+      grid.innerHTML = (ctx && ctx.hayFiltros)
+        ? '<p class="lista-sin-resultados">Ningún usuario coincide con lo que buscas. Prueba quitando algún filtro.</p>'
+        : construirEstadoVacioApartado('Sin usuarios', 'Todavía no hay usuarios registrados.');
       return;
     }
 

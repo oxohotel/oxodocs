@@ -73,16 +73,12 @@
     return momento + ", " + primerNombre;
   }
 
-  /** "Mis propiedades" del Inicio: una tarjeta por hotel permitido (un clic y entras). Se repinta cada vez que llega la lista del menú. */
-  function renderizarPropiedadesInicio_(modulos) {
-    const seccion = document.getElementById("seccionPropiedades");
+  var listaPropiedades_ = null;
+
+  function pintarTarjetasPropiedades_(tarjetas, ctx) {
     const grid = document.getElementById("propiedadesGrid");
-    if (!seccion || !grid || !Array.isArray(modulos)) return;
-    const tarjetas = [];
-    modulos.forEach(function (m) {
-      (m.hoteles || []).forEach(function (h) { tarjetas.push({ idHotel: h.idHotel, nombre: h.nombre, modulo: m.nombre || m.modulo || "" }); });
-    });
-    seccion.classList.toggle("oculto", tarjetas.length === 0);
+    if (!grid) return;
+    if (!tarjetas.length) { grid.innerHTML = '<p class="lista-sin-resultados" style="grid-column:1/-1">Ninguna propiedad coincide con tu búsqueda.</p>'; return; }
     grid.innerHTML = tarjetas.map(function (t) {
       return '<button type="button" class="propiedad-card" data-hotel-id="' + escaparHtml(t.idHotel) + '" data-hotel-nombre="' + escaparHtml(t.nombre) + '">' +
         '<span class="propiedad-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></span>' +
@@ -99,6 +95,28 @@
         if (user) registrarActividadSilenciosa(user.ID_Usuario, "Hotel", idHotel, "Abrió");
       });
     });
+  }
+
+  /** "Mis propiedades" del Inicio: una tarjeta por hotel permitido (un clic y entras). Se repinta cada vez que llega la lista del menú. */
+  function renderizarPropiedadesInicio_(modulos) {
+    const seccion = document.getElementById("seccionPropiedades");
+    const grid = document.getElementById("propiedadesGrid");
+    if (!seccion || !grid || !Array.isArray(modulos)) return;
+    const tarjetas = [];
+    modulos.forEach(function (m) {
+      (m.hoteles || []).forEach(function (h) { tarjetas.push({ idHotel: h.idHotel, nombre: h.nombre, modulo: m.nombre || m.modulo || "" }); });
+    });
+    seccion.classList.toggle("oculto", tarjetas.length === 0);
+    const filtro = document.getElementById("inputBuscadorPropiedades");
+    if (filtro) filtro.classList.toggle("oculto", tarjetas.length <= 8);
+    if (!listaPropiedades_) {
+      listaPropiedades_ = crearListaFiltrable_({
+        entrada: "inputBuscadorPropiedades", pie: "propiedadesPie", porPagina: 8, selectorTamano: false,
+        textoDe: function (t) { return t.nombre + " " + t.modulo; },
+        render: function (pagina, todos, ctx) { pintarTarjetasPropiedades_(pagina, ctx); }
+      });
+    }
+    listaPropiedades_.fijarItems(tarjetas);
     // Atajo del saludo: con una sola propiedad, un botón lleva directo a ella
     const btnIr = document.getElementById("btnInicioSubir");
     if (btnIr) {

@@ -1,0 +1,167 @@
+<script>
+  /* ==================== Listas con búsqueda, filtros y paginación (Usuarios, Logs, Favoritos, Mis propiedades…) ====================
+     Todo se hace en el navegador sobre la lista ya cargada: filtrar o cambiar de página no pide nada al servidor.
+     cfg: { entrada: id del buscador, barra: id donde van los filtros, pie: id donde va el paginador, porPagina,
+            filtros: [{ clave, etiqueta, tipo: 'select' | 'desde' | 'hasta', opciones(items) → [texto | {valor,texto}], coincide(item, valor) }],
+            textoDe(item) → texto donde buscar, render(paginaDeItems, todosLosFiltrados, ctx) }  */
+  function crearListaFiltrable_(cfg) {
+    const e = { items: [], pagina: 1, porPagina: cfg.porPagina || 10, texto: '', valores: {} };
+    const barra = cfg.barra ? document.getElementById(cfg.barra) : null;
+    const pie = cfg.pie ? document.getElementById(cfg.pie) : null;
+    const entrada = cfg.entrada ? document.getElementById(cfg.entrada) : null;
+    const norm = function (t) { return typeof normalizarBusqueda_ === 'function' ? normalizarBusqueda_(t) : String(t == null ? '' : t).toLowerCase(); };
+    const filtros = cfg.filtros || [];
+    let temporizador = null;
+
+    function filtrados() {
+      const q = norm(e.texto).trim();
+      return e.items.filter(function (it) {
+        if (q && norm(cfg.textoDe ? cfg.textoDe(it) : '').indexOf(q) === -1) return false;
+        for (let i = 0; i < filtros.length; i++) {
+          const v = e.valores[filtros[i].clave];
+          if (v && !filtros[i].coincide(it, v)) return false;
+        }
+        return true;
+      });
+    }
+
+    function hayFiltros() { return !!norm(e.texto).trim() || filtros.some(function (f) { return !!e.valores[f.clave]; }); }
+
+    function pintarBarra() {
+      if (!barra || !filtros.length) return;
+      barra.innerHTML = filtros.map(function (f) {
+        if (f.tipo === 'desde' || f.tipo === 'hasta') {
+          return '<label class="lista-filtro"><span>' + escaparHtml(f.etiqueta) + '</span><input type="date" data-clave="' + escaparHtml(f.clave) + '" value="' + escaparHtml(e.valores[f.clave] || '') + '"></label>';
+        }
+        const opciones = (f.opciones ? f.opciones(e.items) : []).map(function (o) { return typeof o === 'string' ? { valor: o, texto: o } : o; });
+        if (e.valores[f.clave] && !opciones.some(function (o) { return o.valor === e.valores[f.clave]; })) e.valores[f.clave] = '';
+        return '<label class="lista-filtro"><span>' + escaparHtml(f.etiqueta) + '</span><select data-clave="' + escaparHtml(f.clave) + '"><option value="">Todos</option>' +
+          opciones.map(function (o) { return '<option value="' + escaparHtml(o.valor) + '"' + (e.valores[f.clave] === o.valor ? ' selected' : '') + '>' + escaparHtml(o.texto) + '</option>'; }).join('') + '</select></label>';
+      }).join('') + '<button type="button" class="lista-limpiar" hidden>Limpiar filtros</button>';
+      barra.querySelectorAll('select, input').forEach(function (c) {
+        c.addEventListener('change', function () { e.valores[c.dataset.clave] = c.value; e.pagina = 1; pintar(); });
+      });
+      barra.querySelector('.lista-limpiar').addEventListener('click', limpiar);
+    }
+
+    function limpiar() {
+      e.texto = ''; e.valores = {}; e.pagina = 1;
+      if (entrada) entrada.value = '';
+      pintarBarra(); pintar();
+    }
+
+    function paginasVisibles(total, actual) {
+      const set = {}; [1, total, actual - 1, actual, actual + 1].forEach(function (n) { if (n >= 1 && n <= total) set[n] = true; });
+      const lista = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+      const out = []; lista.forEach(function (n, i) { if (i && n - lista[i - 1] > 1) out.push('…'); out.push(n); });
+      return out;
+    }
+
+    function pintarPie(total, paginas) {
+      if (!pie) return;
+      const filtradoDe = hayFiltros() ? ' (de ' + e.items.length + ' en total)' : '';
+      if (!total || (paginas <= 1 && !hayFiltros() && !(cfg.selectorTamano !== false && total > 10))) { pie.innerHTML = ''; return; }
+      const ini = (e.pagina - 1) * e.porPagina + 1, fin = Math.min(total, e.pagina * e.porPagina);
+      let html = '<span class="paginador-info">Mostrando ' + ini + '–' + fin + ' de ' + total + filtradoDe + '</span><div class="paginador-controles">';
+      if (cfg.selectorTamano !== false && total > 10) {
+        html += '<label class="paginador-tamano">Por página <select data-tamano>' + [10, 25, 50].map(function (n) { return '<option value="' + n + '"' + (n === e.porPagina ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>';
+      }
+      if (paginas > 1) {
+        html += '<button type="button" class="paginador-btn" data-ir="' + (e.pagina - 1) + '"' + (e.pagina === 1 ? ' disabled' : '') + ' aria-label="Página anterior">‹</button>';
+        paginasVisibles(paginas, e.pagina).forEach(function (n) {
+          html += n === '…' ? '<span class="paginador-puntos">…</span>' : '<button type="button" class="paginador-btn' + (n === e.pagina ? ' activo' : '') + '" data-ir="' + n + '"' + (n === e.pagina ? ' aria-current="page"' : '') + '>' + n + '</button>';
+        });
+        html += '<button type="button" class="paginador-btn" data-ir="' + (e.pagina + 1) + '"' + (e.pagina === paginas ? ' disabled' : '') + ' aria-label="Página siguiente">›</button>';
+      }
+      pie.innerHTML = html + '</div>';
+      pie.querySelectorAll('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { e.pagina = Number(b.dataset.ir); pintar(); if (cfg.alCambiarPagina) cfg.alCambiarPagina(); }); });
+      const tam = pie.querySelector('[data-tamano]');
+      if (tam) tam.addEventListener('change', function () { e.porPagina = Number(tam.value); e.pagina = 1; pintar(); });
+    }
+
+    function pintar() {
+      const lista = filtrados();
+      const paginas = Math.max(1, Math.ceil(lista.length / e.porPagina));
+      if (e.pagina > paginas) e.pagina = paginas;
+      const ini = (e.pagina - 1) * e.porPagina;
+      cfg.render(lista.slice(ini, ini + e.porPagina), lista, { hayFiltros: hayFiltros(), total: e.items.length });
+      pintarPie(lista.length, paginas);
+      const limpiarBtn = barra && barra.querySelector('.lista-limpiar');
+      if (limpiarBtn) limpiarBtn.hidden = !hayFiltros();
+    }
+
+    if (entrada && !entrada.dataset.listaLista) {
+      entrada.dataset.listaLista = '1';
+      entrada.addEventListener('input', function () {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(function () { e.texto = entrada.value; e.pagina = 1; pintar(); }, 120);
+      });
+    }
+
+    return {
+      estado: e,
+      fijarItems: function (items) { e.items = Array.isArray(items) ? items : []; pintarBarra(); pintar(); },
+      refrescar: pintar,
+      limpiar: limpiar
+    };
+  }
+
+  /* ==================== Editor de correos en «chips» ====================
+     Convierte un <textarea> en un campo donde cada correo queda como una etiqueta (se crea al pulsar Enter, coma o al salir del campo).
+     El textarea sigue guardando el valor (uno por línea), así que el resto del código lo lee igual que antes. */
+  var REGEX_CORREO_ = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+  function crearEditorChips_(idTextarea, marcador) {
+    const ta = document.getElementById(idTextarea);
+    if (!ta) return null;
+    if (ta._chips) return ta._chips;
+    let chips = [];
+    ta.style.display = 'none';
+    const caja = document.createElement('div');
+    caja.className = 'chips-editor';
+    const entrada = document.createElement('input');
+    entrada.type = 'text';
+    entrada.placeholder = marcador || 'Escribe un correo y pulsa Enter o coma';
+    entrada.setAttribute('aria-label', ta.getAttribute('aria-label') || 'Correos');
+    entrada.autocomplete = 'off'; entrada.spellcheck = false;
+    caja.appendChild(entrada);
+    ta.parentNode.insertBefore(caja, ta.nextSibling);
+
+    function volcar() { ta.value = chips.join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    function pintar() {
+      caja.querySelectorAll('.chip-correo').forEach(function (c) { c.remove(); });
+      chips.forEach(function (texto, i) {
+        const chip = document.createElement('span');
+        const valido = REGEX_CORREO_.test(texto);
+        chip.className = 'chip-correo' + (valido ? '' : ' invalido');
+        if (!valido) chip.title = 'No parece un correo válido';
+        chip.appendChild(document.createTextNode(texto));
+        const quitar = document.createElement('button');
+        quitar.type = 'button'; quitar.textContent = '×'; quitar.setAttribute('aria-label', 'Quitar ' + texto);
+        quitar.addEventListener('click', function () { chips.splice(i, 1); volcar(); pintar(); entrada.focus(); });
+        chip.appendChild(quitar);
+        caja.insertBefore(chip, entrada);
+      });
+    }
+    function agregar(texto) {
+      String(texto || '').split(/[\n,;\s]+/).map(function (t) { return t.trim(); }).filter(Boolean).forEach(function (t) {
+        if (!chips.some(function (c) { return c.toLowerCase() === t.toLowerCase(); })) chips.push(t);
+      });
+      volcar(); pintar();
+    }
+    function leerDelTextarea() {
+      chips = [];
+      String(ta.value || '').split(/[\n,;]+/).forEach(function (t) { t = t.trim(); if (t && chips.indexOf(t) === -1) chips.push(t); });
+      pintar();
+    }
+    entrada.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ',' || e.key === ';') { e.preventDefault(); if (entrada.value.trim()) { agregar(entrada.value); entrada.value = ''; } }
+      else if (e.key === 'Backspace' && !entrada.value && chips.length) { chips.pop(); volcar(); pintar(); }
+    });
+    entrada.addEventListener('input', function () { if (/[,;\n]/.test(entrada.value)) { agregar(entrada.value); entrada.value = ''; } });
+    entrada.addEventListener('blur', function () { if (entrada.value.trim()) { agregar(entrada.value); entrada.value = ''; } });
+    caja.addEventListener('click', function (e) { if (e.target === caja) entrada.focus(); });
+    ta._chips = { refrescar: leerDelTextarea };
+    leerDelTextarea();
+    return ta._chips;
+  }
+</script>

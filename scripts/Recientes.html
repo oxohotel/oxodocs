@@ -71,9 +71,9 @@
 
     leerDatos_({
       accion: 'obtenerActividadReciente',
-      args: [user.ID_Usuario, 40],
+      args: [user.ID_Usuario, 10],
       clave: 'recientesLista',
-      extraer: function (r) { return r.actividad || []; },
+      extraer: function (r) { return (r.actividad || []).slice(0, 10); },
       alEsperar: function () { esqueletoApartado_(grid); },
       pintar: function (actividad) { renderizarRecientes_(actividad); },
       alError: function (mensaje, info) { mostrarErrorApartado(grid, info.red ? 'No se pudo cargar tu actividad reciente.' : mensaje); }
