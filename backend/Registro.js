@@ -127,6 +127,7 @@ function enviarAvisoAprobadores_(usuarios, persona, pedidos, adicional) {
   const titulo = adicional ? 'Solicitud de acceso adicional' : 'Nueva solicitud de acceso';
 
   MailApp.sendEmail({
+    noReply: true, // sale de noreply@oxohotel.com (cuenta de Google Workspace que despliega)
     to: destinatarios[0],
     bcc: destinatarios.slice(1).join(','),
     name: CORREO_NOMBRE_REMITENTE_,
@@ -169,6 +170,7 @@ function notificarSolicitante_(email, nombre, aprobados, denegados, cerrada) {
     else if (cerrada) cuerpo += botonCorreo_('Volver a registrarme', URL_APLICACION_);
 
     MailApp.sendEmail({
+      noReply: true, // sale de noreply@oxohotel.com (cuenta de Google Workspace que despliega)
       to: email,
       name: CORREO_NOMBRE_REMITENTE_,
       subject: 'Tu solicitud de acceso - Repositorio de Documentos',

@@ -1,7 +1,7 @@
 /**
  * Punto de entrada de la Web App y API Backend Headless.
  *
- * - doGet(e): Sirve la plantilla HTML si se accede directo, o responde a consultas GET.
+ * - doGet(e): Responde a consultas GET de la API (?action=...). NO sirve HTML (ver comentario en doGet).
  * - doPost(e): Despacha peticiones API JSON desde el frontend externo (GitHub Pages, etc.)
  *   hacia las funciones de backend (Auth, Carpetas, Archivos, Drive, etc.).
  */
@@ -299,23 +299,20 @@ function doGet(e) {
         })).setMimeType(ContentService.MimeType.JSON);
       }
     } catch (err) {
+      Logger.log('Error en doGet API: ' + err);
       return ContentService.createTextOutput(JSON.stringify({
         success: false,
-        message: err.toString()
+        message: 'Error interno del servidor.'
       })).setMimeType(ContentService.MimeType.JSON);
     }
   }
 
-  return HtmlService.createTemplateFromFile('index')
-    .evaluate()
-    .setTitle('Repositorio de Documentos')
-    .setFaviconUrl('https://acabrales-oxohotel.github.io/repo-imagenes/logo-oxodocs.ico')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-
-function include(nombreArchivo) {
-  return HtmlService.createTemplateFromFile(nombreArchivo).evaluate().getContent();
+  // SEGURIDAD: este proyecto NO sirve páginas HTML. Cualquier página de HtmlService trae el google.script.run nativo, que
+  // permite a quien la abra llamar directamente CUALQUIER función global (sin pasar por doPost, sin token y como el
+  // desplegador). La app vive en GitHub Pages (URL_APLICACION_, backend/Registro.js) y habla solo por doPost.
+  return ContentService.createTextOutput(
+    'OxoDocs se usa desde ' + URL_APLICACION_ + '\nEsta dirección es solo la API del sistema.'
+  ).setMimeType(ContentService.MimeType.TEXT);
 }
 
 /**

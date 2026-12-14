@@ -119,6 +119,7 @@ function enviarAlertaDeRespaldo_(asunto, detalle) {
     const para = destinatariosDeAlertaDeRespaldo_();
     if (!para.length) return;
     MailApp.sendEmail({
+      noReply: true, // sale de noreply@oxohotel.com (cuenta de Google Workspace que despliega)
       to: para.join(','),
       name: CORREO_NOMBRE_REMITENTE_,
       subject: asunto,

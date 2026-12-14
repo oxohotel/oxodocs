@@ -54,6 +54,9 @@ function actualizarNombreUsuario(idOUsuarioOToken, nuevoNombre) {
 
     const nombreLimpio = String(nuevoNombre || '').trim();
     if (!nombreLimpio) return { success: false, message: 'El nombre no puede estar vacío' };
+    if (nombreLimpio.length > 100 || /[<>]/.test(nombreLimpio)) {
+      return { success: false, message: 'El nombre no puede tener más de 100 caracteres ni los símbolos < >' };
+    }
 
     const ss = SpreadsheetApp.openById(DRIVE_CONFIG.SPREADSHEET_ID);
     const hoja = ss.getSheetByName('Usuarios');
@@ -69,7 +72,7 @@ function actualizarNombreUsuario(idOUsuarioOToken, nuevoNombre) {
 
     for (let i = 1; i < datos.length; i++) {
       if (String(datos[i][indexId]) === String(idUsuario)) {
-        hoja.getRange(i + 1, indexNombre + 1).setValue(nombreLimpio);
+        hoja.getRange(i + 1, indexNombre + 1).setValue(textoSeguroParaHoja_(nombreLimpio));
         invalidarCacheUsuarios_();
         registrarAuditoriaSimple_(idUsuario, 'ACTUALIZAR_PERFIL', 'Usuario actualizó su nombre a "' + nombreLimpio + '"', 'Usuario');
         Logger.log('✅ Nombre actualizado para usuario ' + idUsuario);
@@ -212,6 +215,15 @@ function liberarCandado_(lock) {
  *  - Si no se consigue tras dos esperas de 30 s se lanza un error: antes se agregaba igualmente sin candado y, con muchas
  *    escrituras a la vez, esa fila podía perderse sin avisar. Los llamadores ya tratan el error (el registro es de mejor esfuerzo).
  */
+/**
+ * Evita la inyección de fórmulas: un texto que empieza por = + - @ (p. ej. un nombre "=IMPORTDATA(...)") se guardaría como
+ * FÓRMULA y se ejecutaría al abrir la hoja. El apóstrofo inicial le dice a Sheets "esto es texto" y no forma parte del valor
+ * (getValues lo devuelve sin él). Números, fechas y booleanos pasan tal cual.
+ */
+function textoSeguroParaHoja_(valor) {
+  return (typeof valor === 'string' && /^[=+\-@]/.test(valor)) ? "'" + valor : valor;
+}
+
 function agregarFilaSegura_(hoja, construirFila, opciones) {
   const lock = LockService.getScriptLock();
   const yaLoTenia = lock.hasLock();
@@ -228,7 +240,7 @@ function agregarFilaSegura_(hoja, construirFila, opciones) {
     }
   }
   try {
-    hoja.appendRow(construirFila());
+    hoja.appendRow(construirFila().map(textoSeguroParaHoja_));
   } finally {
     if (lopropio) liberarCandado_(lock);
   }

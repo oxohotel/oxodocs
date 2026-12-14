@@ -16,3 +16,6 @@ docs/*.csv
 .publicaciones.json
 .publicaciones-pruebas.json
 manual/videos/
+
+# Copia de la configuración del entorno de pruebas anterior (cuenta fileserver)
+.pruebas-gas.config.fileserver.json

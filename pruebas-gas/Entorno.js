@@ -31,7 +31,8 @@ function exigirEntornoDePruebas_() {
 /** Sustituye a MailApp.sendEmail en el código preparado para pruebas: guarda el correo en memoria en vez de enviarlo. */
 function capturarCorreo_(opciones) {
   CORREOS_CAPTURADOS_.push({
-    para: opciones.to, bcc: opciones.bcc || '', asunto: opciones.subject, nombre: opciones.name || '', html: opciones.htmlBody || ''
+    para: opciones.to, bcc: opciones.bcc || '', asunto: opciones.subject, nombre: opciones.name || '', html: opciones.htmlBody || '',
+    noReply: opciones.noReply === true
   });
 }
 

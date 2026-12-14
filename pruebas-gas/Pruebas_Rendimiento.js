@@ -58,6 +58,8 @@ function registrarPruebasRendimiento_() {
       const mala = validarCredenciales('normal@pruebas.oxo', 'otra');
       afirmar_(mala.success === false, 'una contraseña incorrecta debe rechazarse');
       afirmar_(validarCredenciales('NoExiste@pruebas.oxo', 'x').success === false, 'un correo inexistente debe rechazarse');
+      // Los fallos cuentan para el límite de intentos: limpiarlos para que repetir la corrida no bloquee al usuario de prueba
+      limpiarIntentos_('login', 'normal@pruebas.oxo'); limpiarIntentos_('login', 'NoExiste@pruebas.oxo');
 
       CacheService.getScriptCache().remove('session_' + token);
       nuevaEjecucion_();

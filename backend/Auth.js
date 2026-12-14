@@ -7,14 +7,81 @@
 // antes de tocar la hoja "Usuarios".
 const DOMINIO_CORREO_PERMITIDO = '@oxohotel.com';
 
+// ==================== Límite de intentos (fuerza bruta y abuso de correo) ====================
+// Contadores por correo en CacheService. Al llegar al máximo, la acción queda bloqueada hasta que pase la ventana.
+// (La caché no es atómica: con peticiones simultáneas el contador puede quedarse algo corto, pero el límite sigue acotando el ataque.)
+const LIMITE_INTENTOS_ = {
+  login: { max: 10, segundos: 900 },              // contraseñas equivocadas
+  codigoRegistro: { max: 5, segundos: 900 },      // códigos de verificación de correo equivocados
+  codigoRecuperacion: { max: 5, segundos: 900 },  // códigos de recuperación equivocados
+  envioCodigo: { max: 5, segundos: 3600 }         // correos con código enviados a una misma dirección
+};
+
+function claveIntentos_(tipo, email) {
+  return 'intentos_' + tipo + '_' + String(email || '').trim().toLowerCase();
+}
+
+function intentosAgotados_(tipo, email) {
+  try {
+    const n = parseInt(CacheService.getScriptCache().get(claveIntentos_(tipo, email)) || '0', 10);
+    return n >= LIMITE_INTENTOS_[tipo].max;
+  } catch (e) {
+    return false;
+  }
+}
+
+function sumarIntento_(tipo, email) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const clave = claveIntentos_(tipo, email);
+    const n = parseInt(cache.get(clave) || '0', 10) + 1;
+    cache.put(clave, String(n), LIMITE_INTENTOS_[tipo].segundos);
+  } catch (e) {}
+}
+
+function limpiarIntentos_(tipo, email) {
+  try { CacheService.getScriptCache().remove(claveIntentos_(tipo, email)); } catch (e) {}
+}
+
+function mensajeDemasiadosIntentos_(tipo) {
+  const minutos = Math.round(LIMITE_INTENTOS_[tipo].segundos / 60);
+  return 'Demasiados intentos. Espera ' + minutos + ' minutos e inténtalo de nuevo.';
+}
+
+/** Código de 6 dígitos con azar criptográfico (getUuid es v4 aleatorio; Math.random no es seguro para secretos). */
+function codigoAleatorio6_() {
+  const hex = Utilities.getUuid().replace(/-/g, '');
+  return String(100000 + (parseInt(hex.substring(0, 12), 16) % 900000));
+}
+
+/** Cierra todas las sesiones activas de un usuario (p. ej. tras restablecer su contraseña). */
+function cerrarSesionesDeUsuario_(idUsuario) {
+  try {
+    const hoja = obtenerSpreadsheet_().getSheetByName('Sesiones');
+    if (!hoja || hoja.getLastRow() < 2) return;
+    const rango = hoja.getRange(2, 1, hoja.getLastRow() - 1, 6);
+    const filas = rango.getValues();
+    const cache = CacheService.getScriptCache();
+    let cambios = false;
+    filas.forEach(function (f) {
+      if (String(f[1]) === String(idUsuario) && f[5] === 'Activa') {
+        f[5] = 'Cerrada';
+        cambios = true;
+        try { cache.remove('session_' + String(f[2])); } catch (e) {}
+      }
+    });
+    if (cambios) hoja.getRange(2, 6, filas.length, 1).setValues(filas.map(function (f) { return [f[5]]; }));
+  } catch (e) {
+    Logger.log('Aviso cerrarSesionesDeUsuario_: ' + e);
+  }
+}
+
 // ==================== Funciones Criptográficas y de Salting ====================
 
 function generarSalt_() {
-  const bytes = [];
-  for (let i = 0; i < 16; i++) {
-    bytes.push(Math.floor(Math.random() * 256));
-  }
-  return Utilities.base64Encode(bytes);
+  // 16 bytes de un digest de dos UUID v4 (azar criptográfico)
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid());
+  return Utilities.base64Encode(digest.slice(0, 16));
 }
 
 function calcularHashContrasenaConSalt_(password, salt) {
@@ -279,6 +346,10 @@ function registrarUsuario(nombre, email, password, hotelesSolicitados) {
  */
 function enviarCodigoVerificacion(email, idUsuario) {
   try {
+    if (intentosAgotados_('envioCodigo', email)) {
+      return { success: false, message: 'Ya enviamos varios códigos a este correo. Espera una hora e inténtalo de nuevo.' };
+    }
+    sumarIntento_('envioCodigo', email);
     const ss = SpreadsheetApp.openById(DRIVE_CONFIG.SPREADSHEET_ID);
     const hoja = ss.getSheetByName('Verificacion_Email');
     if (!hoja) return { success: false, message: 'Hoja Verificacion_Email no encontrada' };
@@ -295,7 +366,7 @@ function enviarCodigoVerificacion(email, idUsuario) {
       }
     }
 
-    const codigo = String(Math.floor(100000 + Math.random() * 900000));
+    const codigo = codigoAleatorio6_();
     const ahora = new Date();
     const expiracion = new Date(ahora.getTime() + 15 * 60 * 1000);
 
@@ -309,6 +380,7 @@ function enviarCodigoVerificacion(email, idUsuario) {
     agregarFilaSegura_(hoja, function () { return [nuevoId, idUsuarioResuelto || '', email, codigo, ahora, expiracion, 'Activo']; }, { soloEscribir: true });
 
     MailApp.sendEmail({
+      noReply: true, // sale de noreply@oxohotel.com (cuenta de Google Workspace que despliega)
       to: email,
       name: CORREO_NOMBRE_REMITENTE_,
       subject: 'Tu código de verificación - Repositorio de Documentos',
@@ -334,6 +406,9 @@ function enviarCodigoVerificacion(email, idUsuario) {
  */
 function verificarCodigoRegistro(email, codigo) {
   try {
+    if (intentosAgotados_('codigoRegistro', email)) {
+      return { success: false, message: mensajeDemasiadosIntentos_('codigoRegistro') };
+    }
     const ss = SpreadsheetApp.openById(DRIVE_CONFIG.SPREADSHEET_ID);
     const hoja = ss.getSheetByName('Verificacion_Email');
     if (!hoja) return { success: false, message: 'Hoja Verificacion_Email no encontrada' };
@@ -348,13 +423,17 @@ function verificarCodigoRegistro(email, codigo) {
         break;
       }
     }
-    if (filaValida === -1) return { success: false, message: 'Código incorrecto' };
+    if (filaValida === -1) {
+      sumarIntento_('codigoRegistro', email);
+      return { success: false, message: 'Código incorrecto' };
+    }
 
     const fechaExpiracion = datos[filaValida][5];
     if (fechaExpiracion && new Date() > new Date(fechaExpiracion)) {
       return { success: false, message: 'El código venció. Solicita uno nuevo.' };
     }
 
+    limpiarIntentos_('codigoRegistro', email);
     hoja.getRange(filaValida + 1, 7).setValue('Usado');
 
     const hojaUsuarios = ss.getSheetByName('Usuarios');
@@ -391,6 +470,10 @@ function validarCredenciales(email, password) {
 
     if (!emailBuscado || !passwordStr) {
       return { success: false, message: "Por favor ingresa tu correo y contraseña", user: null };
+    }
+
+    if (intentosAgotados_('login', emailBuscado)) {
+      return { success: false, message: mensajeDemasiadosIntentos_('login'), user: null };
     }
 
     const spreadsheet = obtenerSpreadsheet_();
@@ -463,6 +546,7 @@ function validarCredenciales(email, password) {
             Estado: estado || 'Activo'
           };
 
+          limpiarIntentos_('login', emailBuscado);
           // Generar token criptográfico firmado en el servidor
           const sessionToken = crearSesionUsuario_(usuarioData);
           usuarioData.token = sessionToken;
@@ -474,10 +558,12 @@ function validarCredenciales(email, password) {
             token: sessionToken
           };
         }
+        sumarIntento_('login', emailBuscado);
         return { success: false, message: "Email o contraseña incorrectos", user: null };
       }
     }
 
+    sumarIntento_('login', emailBuscado);
     return { success: false, message: "Email o contraseña incorrectos", user: null };
   } catch (error) {
     Logger.log("Error en validarCredenciales: " + error.toString());
@@ -561,6 +647,11 @@ function solicitarCodigoRecuperacion(email) {
       return { success: false, message: 'El correo debe ser corporativo (' + DOMINIO_CORREO_PERMITIDO + ')' };
     }
 
+    if (intentosAgotados_('envioCodigo', emailNormalizado)) {
+      return { success: false, message: 'Ya enviamos varios códigos a este correo. Espera una hora e inténtalo de nuevo.' };
+    }
+    sumarIntento_('envioCodigo', emailNormalizado);
+
     const spreadsheet = SpreadsheetApp.openById(DRIVE_CONFIG.SPREADSHEET_ID);
     const hojaUsuarios = spreadsheet.getSheetByName("Usuarios");
     if (!hojaUsuarios) {
@@ -608,7 +699,7 @@ function solicitarCodigoRecuperacion(email) {
       }
     }
 
-    const codigo = String(Math.floor(100000 + Math.random() * 900000));
+    const codigo = codigoAleatorio6_();
     const ahora = new Date();
     const expiracion = new Date(ahora.getTime() + 15 * 60 * 1000); // 15 minutos
 
@@ -625,6 +716,7 @@ function solicitarCodigoRecuperacion(email) {
     // Enviar correo con formato corporativo
     const nombreDestinatario = usuarioEncontrado.nombre ? usuarioEncontrado.nombre.split(' ')[0] : 'Usuario';
     MailApp.sendEmail({
+      noReply: true, // sale de noreply@oxohotel.com (cuenta de Google Workspace que despliega)
       to: emailNormalizado,
       name: 'Repositorio OxoHotel',
       subject: 'Tu código de recuperación de contraseña - OxoHotel',
@@ -673,6 +765,10 @@ function validarCodigoRecuperacion(email, codigo) {
       return { success: false, message: "El correo y el código son obligatorios" };
     }
 
+    if (intentosAgotados_('codigoRecuperacion', emailNormalizado)) {
+      return { success: false, message: mensajeDemasiadosIntentos_('codigoRecuperacion') };
+    }
+
     const spreadsheet = SpreadsheetApp.openById(DRIVE_CONFIG.SPREADSHEET_ID);
     const hojaRecuperacion = spreadsheet.getSheetByName("Recuperacion_Contraseña");
     if (!hojaRecuperacion) {
@@ -694,6 +790,7 @@ function validarCodigoRecuperacion(email, codigo) {
     }
 
     if (filaValida === -1) {
+      sumarIntento_('codigoRecuperacion', emailNormalizado);
       return { success: false, message: "El código ingresado es incorrecto o no existe." };
     }
 
@@ -731,6 +828,10 @@ function restablecerPasswordConCodigo(email, codigo, nuevaPassword) {
       return { success: false, message: "La nueva contraseña debe tener al menos 8 caracteres" };
     }
 
+    if (intentosAgotados_('codigoRecuperacion', emailNormalizado)) {
+      return { success: false, message: mensajeDemasiadosIntentos_('codigoRecuperacion') };
+    }
+
     const spreadsheet = SpreadsheetApp.openById(DRIVE_CONFIG.SPREADSHEET_ID);
     const hojaRecuperacion = spreadsheet.getSheetByName("Recuperacion_Contraseña");
     if (!hojaRecuperacion) {
@@ -752,6 +853,7 @@ function restablecerPasswordConCodigo(email, codigo, nuevaPassword) {
     }
 
     if (filaValida === -1) {
+      sumarIntento_('codigoRecuperacion', emailNormalizado);
       return { success: false, message: "Código incorrecto o no encontrado. Solicita uno nuevo." };
     }
 
@@ -794,6 +896,11 @@ function restablecerPasswordConCodigo(email, codigo, nuevaPassword) {
     // Marcar recuperación como 'Usado' y guardar hash opcional
     hojaRecuperacion.getRange(filaValida + 1, 6).setValue('Usado');
     hojaRecuperacion.getRange(filaValida + 1, 7).setValue(passwordHashConSalt);
+
+    limpiarIntentos_('codigoRecuperacion', emailNormalizado);
+    limpiarIntentos_('login', emailNormalizado);
+    // Quien tuviera una sesión abierta con la contraseña anterior (p. ej. un tercero) la pierde
+    cerrarSesionesDeUsuario_(idUsuario);
 
     // Registrar auditoría
     registrarAuditoria({

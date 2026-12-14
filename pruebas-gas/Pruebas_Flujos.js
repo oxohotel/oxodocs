@@ -30,6 +30,7 @@ function registrarPruebasFlujos_() {
       const login = validarCredenciales(email, 'Clave1234!');
       afirmar_(login.success === true && login.user && login.user.token, 'ya activa, el inicio de sesión funciona: ' + (login.message || ''));
       afirmar_(validarCredenciales(email, 'otra-clave').success === false, 'una contraseña incorrecta se rechaza');
+      limpiarIntentos_('login', email); // el fallo cuenta para el límite de intentos: no arrastrarlo
 
       nuevaEjecucion_();
       const vista = obtenerModulosConHoteles(login.user.token, String(f.ID_Usuario)).map(function (m) { return m.hoteles.map(function (h) { return h.nombre; }); }).reduce(function (a, b) { return a.concat(b); }, []);
@@ -350,6 +351,65 @@ function registrarPruebasFlujos_() {
 
       // Las acciones públicas siguen sin sesión
       afirmar_(llamar({ action: 'obtenerVersionCacheGlobal', args: [] }).success === true, 'el ping sigue siendo público');
+    }, { soloReal: true });
+
+    prueba_('seguridad (real): doGet no sirve HTML, no existe la función del token OAuth, y fórmulas neutralizadas', function () {
+      const salida = doGet({ parameter: {} });
+      afirmarIgual_(salida.getMimeType(), ContentService.MimeType.TEXT, 'doGet devuelve texto plano (una página HTML traería el google.script.run nativo)');
+      afirmar_(/github\.io/.test(salida.getContent()), 'y remite a la app en GitHub Pages: ' + salida.getContent());
+      const ping = JSON.parse(doGet({ parameter: { action: 'obtenerVersionCacheGlobal' } }).getContent());
+      afirmar_(ping.success === true, 'el ping por GET sigue funcionando');
+      afirmar_(typeof obtenerOAuthTokenPicker === 'undefined' && typeof guardarDocumentoDrive === 'undefined', 'las funciones del token OAuth y de guardado sin control ya no existen');
+      afirmar_(/^[1-9]\d{5}$/.test(codigoAleatorio6_()), 'el código aleatorio tiene 6 dígitos');
+
+      const ss = obtenerSpreadsheet_();
+      const hoja = ss.insertSheet('Prueba_Formulas_' + Date.now());
+      try {
+        agregarFilaSegura_(hoja, function () { return ['=1+1', '+57 300', '@x', '-', 'normal', 5]; });
+        afirmarIgual_(hoja.getRange(1, 1, 1, 6).getFormulas()[0].join(''), '', 'ningún valor quedó como fórmula');
+        afirmarIgual_(hoja.getRange(1, 1, 1, 6).getValues()[0], ['=1+1', '+57 300', '@x', '-', 'normal', 5], 'y se leen tal cual (el apóstrofo no forma parte del valor)');
+      } finally {
+        ss.deleteSheet(hoja);
+      }
+    }, { soloReal: true });
+
+    prueba_('seguridad (real): límite de intentos en inicio de sesión y en el código de recuperación; restablecer cierra las sesiones', function () {
+      // Inicio de sesión: tras 10 fallos, ni la contraseña correcta entra hasta que pase la ventana
+      const filaNormal = filaDeUsuarioPrueba_('normal@pruebas.oxo').fila;
+      hojaDePrueba_('Usuarios').getRange(filaNormal, 6).setValue('Activo');
+      // Los usuarios ficticios traen un hash que no sirve para entrar: se le pone una contraseña real (como en Rendimiento)
+      hojaDePrueba_('Usuarios').getRange(filaNormal, 4).setValue(calcularHashContrasenaConSalt_('Clave1234!'));
+      invalidarCacheUsuarios_();
+      limpiarIntentos_('login', 'normal@pruebas.oxo');
+      for (let i = 0; i < 10; i++) validarCredenciales('normal@pruebas.oxo', 'equivocada-' + i);
+      const bloqueado = validarCredenciales('NORMAL@pruebas.oxo', 'Clave1234!');
+      afirmar_(bloqueado.success === false && /Demasiados intentos/.test(bloqueado.message), 'tras 10 fallos se bloquea (sin distinguir mayúsculas): ' + bloqueado.message);
+      limpiarIntentos_('login', 'normal@pruebas.oxo');
+      afirmar_(validarCredenciales('normal@pruebas.oxo', 'Clave1234!').success === true, 'al pasar la ventana vuelve a entrar');
+
+      // Recuperación: código real (correo capturado), 5 fallos bloquean incluso el código correcto
+      const f = registrarYVerificarPrueba_(['H1'], 'recup');
+      hojaDePrueba_('Usuarios').getRange(f.fila, 6).setValue('Activo');
+      invalidarCacheUsuarios_();
+      nuevaEjecucion_();
+      const email = String(f.Email);
+      const tokenViejo = crearSesionUsuario_({ ID_Usuario: f.ID_Usuario, Nombre_Completo: 'x', Email: email, ID_Rol: 1, Rol: 'x' });
+      afirmar_(solicitarCodigoRecuperacion(email).success === true, 'se pide un código de recuperación');
+      const correoRecup = CORREOS_CAPTURADOS_.filter(function (c) { return c.para === email.toLowerCase(); }).pop();
+      afirmar_(correoRecup && correoRecup.noReply === true, 'el correo de recuperación sale de noreply@ (opción noReply)');
+      afirmar_(CORREOS_CAPTURADOS_.every(function (c) { return c.noReply === true; }), 'todos los correos capturados en esta ejecución usan noReply');
+      const codigo = String(hojaDePrueba_('Recuperacion_Contraseña').getDataRange().getValues().filter(function (r) { return String(r[1]) === email.toLowerCase(); }).pop()[2]);
+      const malo = codigo === '111111' ? '222222' : '111111';
+      for (let i = 0; i < 5; i++) validarCodigoRecuperacion(email, malo);
+      afirmar_(/Demasiados intentos/.test(validarCodigoRecuperacion(email, codigo).message), 'tras 5 fallos el código correcto también se rechaza');
+      afirmar_(/Demasiados intentos/.test(restablecerPasswordConCodigo(email, codigo, 'NuevaClave123').message), 'y restablecer también queda bloqueado');
+      limpiarIntentos_('codigoRecuperacion', email);
+      nuevaEjecucion_();
+      const r = restablecerPasswordConCodigo(email, codigo, 'NuevaClave123');
+      afirmar_(r.success === true, 'pasada la ventana, el código correcto restablece: ' + r.message);
+      CacheService.getScriptCache().remove('session_' + tokenViejo);
+      afirmarIgual_(obtenerUsuarioPorToken(tokenViejo), null, 'la sesión abierta con la contraseña anterior quedó cerrada');
+      afirmar_(validarCredenciales(email, 'NuevaClave123').success === true, 'entra con la contraseña nueva');
     }, { soloReal: true });
   });
 }
