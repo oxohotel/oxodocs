@@ -222,6 +222,22 @@
     };
   }
 
+  /** Línea de resumen bajo el título (áreas, documentos, última actividad) e invitación a empezar si no hay nada. */
+  function actualizarResumenHotel_() {
+    const el = document.getElementById('hotelCarpetasResumen');
+    const inv = document.getElementById('hotelCarpetasInvitacion');
+    const todas = estadoHotelCarpetas.carpetas || [];
+    if (!el) return;
+    if (!todas.length) { el.textContent = ''; if (inv) inv.classList.add('oculto'); return; }
+    const total = todas.reduce(function (a, c) { return a + (Number(c.cantidad) || 0); }, 0);
+    let ultima = 0;
+    todas.forEach(function (c) { const t = c.fechaUltimaActividad ? new Date(c.fechaUltimaActividad).getTime() : 0; if (t > ultima) ultima = t; });
+    const partes = [todas.length + (todas.length === 1 ? ' área' : ' áreas'), total + (total === 1 ? ' elemento' : ' elementos')];
+    partes.push(ultima ? 'última actividad ' + new Date(ultima).toLocaleDateString('es-ES', { year: 'numeric', month: 'short', day: 'numeric' }) : 'sin actividad todavía');
+    el.textContent = partes.join(' · ');
+    if (inv) inv.classList.toggle('oculto', total > 0 || !!estadoHotelCarpetas.filtro);
+  }
+
   function renderizarCarpetas() {
     const grid = document.getElementById('carpetasGrid');
     if (!grid) return;
@@ -229,6 +245,8 @@
     const carpetasFiltradas = estadoHotelCarpetas.carpetas.filter(carpeta => {
       return String(carpeta.nombre).toLowerCase().includes(estadoHotelCarpetas.filtro);
     });
+
+    actualizarResumenHotel_();
 
     if (carpetasFiltradas.length === 0) {
       grid.innerHTML = `
@@ -260,6 +278,7 @@
           </div>
           <div class="carpeta-nombre">${escaparHtml(carpeta.nombre)}</div>
           <div class="area-tag-badge">${areaInfo.badge}</div>
+          <div class="carpeta-meta${cantidad ? '' : ' carpeta-meta-vacia'}">${cantidad ? cantidad + ' elemento' + (cantidad === 1 ? '' : 's') + ' · ' + fechaTexto : 'Sin documentos aún'}</div>
           <div class="carpeta-col-elementos">${cantidad} elemento${cantidad === 1 ? '' : 's'}</div>
           <div class="carpeta-col-tamano">${tamanoTexto}</div>
           <div class="carpeta-col-fecha">${fechaTexto}</div>

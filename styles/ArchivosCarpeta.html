@@ -470,6 +470,15 @@
   display: none;
 }
 
+.archivo-meta { margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--home-text-muted); text-align: center; }
+.archivo-card.vista-filas .archivo-meta { display: none; }
+.btn-vacio-subir {
+  margin-top: 14px; border: none; border-radius: 10px; padding: 10px 20px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: var(--home-accent-gold); color: #fff; transition: background-color 0.2s ease, transform 0.15s ease;
+}
+.btn-vacio-subir:hover { background: var(--home-accent-gold-hover); transform: translateY(-1px); }
+.btn-vacio-subir.oculto { display: none; }
+
 .archivo-col-acciones {
   display: contents;
 }

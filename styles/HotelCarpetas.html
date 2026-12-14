@@ -17,6 +17,24 @@
   gap: 20px;
 }
 
+.hotel-carpetas-resumen { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--home-text-muted); }
+.hotel-carpetas-resumen:empty { display: none; }
+.hotel-carpetas-invitacion {
+  display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 18px;
+  background: var(--home-accent-gold-light); border: 1px solid var(--home-accent-gold-glow);
+}
+.hotel-carpetas-invitacion.oculto { display: none; }
+.hotel-carpetas-invitacion-icono {
+  flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  background: var(--home-card-bg); color: var(--home-accent-gold);
+}
+.hotel-carpetas-invitacion-icono svg { width: 24px; height: 24px; }
+.hotel-carpetas-invitacion h3 { margin: 0 0 2px; font-size: 15px; font-weight: 800; color: var(--home-text); }
+.hotel-carpetas-invitacion p { margin: 0; font-size: 13px; color: var(--home-text-muted); line-height: 1.5; }
+.carpeta-meta { margin-top: 6px; font-size: 11.5px; font-weight: 600; color: var(--home-text-muted); }
+.carpeta-meta-vacia { color: var(--home-accent-gold-hover); }
+.carpeta-card.vista-filas .carpeta-meta { display: none; }
+
 .hotel-carpetas-titulo h2 {
   font-size: 26px;
   font-weight: 800;
