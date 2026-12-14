@@ -18,7 +18,9 @@
   const ESPERA_ = { n: 0, aviso: null };
   const ESPERA_TOPE_MS_ = 45000;
   const ESPERA_AVISO_MS_ = 300;
-  const ES_SALIDA_ = '.btn-cerrar-modal, .btn-cancelar, .btn-cancelar-modal, .aviso-cerrar, .panel-lateral-cerrar, [data-permitir-espera]';
+  // Además de salir/cancelar, los controles que solo cambian la presentación (no piden nada al servidor) nunca se bloquean:
+  // abrir/cerrar el menú lateral, desplegar sus grupos y el menú del celular.
+  const ES_SALIDA_ = '.btn-cerrar-modal, .btn-cancelar, .btn-cancelar-modal, .aviso-cerrar, .panel-lateral-cerrar, [data-permitir-espera], #btnSidebarAlternar, #btnMenuMovil, #sidebarVelo, [data-toggle-submenu]';
   const LLAMADAS_DE_FONDO_ = ['obtenerVersionCacheGlobal', 'obtenerIndiceDeBusqueda', 'registrarActividad', 'registrarAuditoria',
     'marcarAvisosVistos', 'guardarArchivoEnDrive', 'guardarArchivosMultiplesDesdeDrive'];
 

@@ -59,6 +59,13 @@ const LOGS = Array.from({ length: 60 }, (_, i) => ({
   ok(await ancho() < 120, '1d. con el menú cerrado, pasar el mouse tampoco lo abre');
   await page.click('#btnSidebarAlternar'); await dormir(500);
   ok(await ancho() > 200 && await page.$eval('#btnSidebarAlternar', n => n.getAttribute('aria-expanded')) === 'true', '1e. al pulsar otra vez se abre');
+  // 1f. con una petición al servidor en espera, el menú lateral sigue respondiendo (solo cambia la presentación)
+  await page.evaluate(() => { window.__sueltaEspera = esperaEmpezar_(); });
+  await page.click('#btnSidebarAlternar'); await dormir(500);
+  ok(await ancho() < 120, '1f. con el servidor en espera el logo igual cierra el menú');
+  await page.click('#btnSidebarAlternar'); await dormir(500);
+  ok(await ancho() > 200, '1g. y lo vuelve a abrir');
+  await page.evaluate(() => window.__sueltaEspera());
 
   // ---- Mis propiedades: 8 por página con filtro
   ok(await page.$$eval('.propiedad-card', n => n.length) === 8, '2. «Mis propiedades» muestra 8 de 20');

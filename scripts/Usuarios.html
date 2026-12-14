@@ -498,7 +498,8 @@
               '<div class="permisos-user-avatar">' + iniciales + '</div>' +
               '<div class="permisos-user-info">' +
                 '<p class="permisos-user-name">' + escaparHtml(usuario.nombre || 'Sin nombre') + '</p>' +
-                '<p class="permisos-user-email">' + escaparHtml(usuario.email) + ' &bull; <strong>' + escaparHtml(usuario.rol || 'Usuario') + '</strong></p>' +
+                '<p class="permisos-user-email" title="' + escaparHtml(usuario.email) + '">' + escaparHtml(usuario.email) + '</p>' +
+                '<p class="permisos-user-email"><strong>' + escaparHtml(usuario.rol || 'Usuario') + '</strong></p>' +
               '</div>' +
               '<button type="button" class="btn-restablecer-panel-trigger" id="btnToggleResetPassPanel" title="Restablecer contraseña a este usuario">' +
                 '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3"/><path d="m18.5 4.5 3 3"/></svg>' +

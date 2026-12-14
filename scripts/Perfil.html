@@ -97,6 +97,21 @@
     });
   }
 
+  /** Cabecera del perfil: iniciales en el avatar, nombre como título, correo y rol. */
+  function pintarCabeceraPerfil_(usuario) {
+    const nombre = String(usuario.nombre || '').trim();
+    const iniciales = (nombre || usuario.email || 'U').split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p[0].toUpperCase(); }).join('');
+    const avatar = document.getElementById('perfilAvatarGrande');
+    if (avatar) { avatar.textContent = iniciales; avatar.classList.add('con-iniciales'); }
+    const titulo = document.getElementById('perfilTitulo');
+    if (titulo && nombre) titulo.textContent = nombre;
+    const desc = document.getElementById('perfilDescripcion');
+    if (desc && usuario.email) desc.textContent = usuario.email;
+    const rol = (document.getElementById('navbarUserRol') || {}).textContent;
+    const chip = document.getElementById('perfilRolChip');
+    if (chip && rol && rol.trim()) { chip.textContent = rol.trim(); chip.classList.remove('oculto'); }
+  }
+
   function cargarDatosPerfil() {
     const sesion = getCurrentUserSession();
     if (!sesion) {
@@ -119,6 +134,7 @@
             fechaEl.textContent = fecha;
           }
           if (inputEl) inputEl.value = usuario.nombre || '';
+          pintarCabeceraPerfil_(usuario);
         } else {
           console.warn('Usuario es null o undefined');
         }
