@@ -223,7 +223,6 @@ function generateApiBridgeScript() {
       }
 
       window.google.script.run = createRunner();
-      console.log('🚀 [OxoDocs API Bridge] Polyfill google.script.run activo y conectado.');
     })();
   </script>
 `;

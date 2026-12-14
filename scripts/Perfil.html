@@ -106,20 +106,11 @@
 
     google.script.run
       .withSuccessHandler(function(usuario) {
-        console.log('Datos recibidos del servidor:', usuario);
-
         if (usuario) {
           const nombreEl = document.getElementById('perfilNombreCompleto');
           const emailEl = document.getElementById('perfilEmail');
           const fechaEl = document.getElementById('perfilFechaRegistro');
           const inputEl = document.getElementById('inputNombreCompleto');
-
-          console.log('Elementos encontrados:', {
-            nombreEl: !!nombreEl,
-            emailEl: !!emailEl,
-            fechaEl: !!fechaEl,
-            inputEl: !!inputEl
-          });
 
           if (nombreEl) nombreEl.textContent = usuario.nombre || '—';
           if (emailEl) emailEl.textContent = usuario.email || '—';

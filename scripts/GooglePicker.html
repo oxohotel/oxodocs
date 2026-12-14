@@ -44,7 +44,6 @@ const GOOGLE_PICKER_CONFIG = {
         callback: function() {
           pickerApiCargada = true;
           inicializandoGapi = false;
-          console.log('✅ Google Picker API cargada correctamente.');
         },
         onerror: function() {
           inicializandoGapi = false;
@@ -62,7 +61,6 @@ const GOOGLE_PICKER_CONFIG = {
             scope: GOOGLE_PICKER_CONFIG.SCOPE,
             callback: '' // Se asigna dinámicamente al solicitar token
           });
-          console.log('✅ Google OAuth2 Token Client inicializado.');
         } catch (e) {
           console.error('❌ Error inicializando OAuth2 Token Client:', e);
         }
@@ -249,7 +247,6 @@ const GOOGLE_PICKER_CONFIG = {
         procesarDocumentosSeleccionados(documentos);
       }
     } else if (action === google.picker.Action.CANCEL) {
-      console.log('El usuario canceló la selección de Google Picker.');
     }
   }
 

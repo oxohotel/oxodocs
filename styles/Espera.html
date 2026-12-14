@@ -1,0 +1,27 @@
+<style>
+  /* Espera al servidor (ver scripts/Espera.html): cursor de progreso y barra superior si la acción tarda más de 300 ms */
+  html.esperando-vis,
+  html.esperando-vis * { cursor: progress !important; }
+
+  html.esperando-vis::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 35%;
+    background: var(--primary-color, #b8902f);
+    border-radius: 0 3px 3px 0;
+    z-index: 99999;
+    animation: espera-barra 1.1s ease-in-out infinite;
+  }
+
+  @keyframes espera-barra {
+    0% { left: -35%; }
+    100% { left: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.esperando-vis::before { animation: none; width: 100%; opacity: .6; }
+  }
+</style>

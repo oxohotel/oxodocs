@@ -1,0 +1,121 @@
+<script>
+  // ==================== Espera al servidor: una acción en curso no deja hacer otra ====================
+  // Mientras una ACCIÓN de la persona (cerrar sesión, iniciar sesión, crear, renombrar, eliminar, guardar…) espera la respuesta del
+  // servidor, la pantalla no acepta más clics, dobles clics, arrastres, envíos de formularios ni Enter/Espacio sobre botones y enlaces.
+  // Así no se pueden lanzar varias consultas a la vez ni tocar otra cosa a medias. Si la espera pasa de 300 ms se ve el cursor de
+  // progreso y una barra arriba; la barra no aparece en las acciones rápidas.
+  //
+  // - Las LECTURAS (obtener…, búsqueda, registros de actividad) y las subidas de archivos NO bloquean: tienen su propia carga o esqueleto.
+  //   Qué es lectura se decide por el nombre de la función del backend (ver esLecturaDeFondo_).
+  // - Cerrar una ventana o cancelar siempre se puede (ver ES_SALIDA_).
+  // - Si el servidor no responde, el bloqueo se suelta solo a los 45 s para no dejar la pantalla inutilizable.
+  // - Solo se frenan los gestos reales de la persona (isTrusted): el código de la app puede seguir encadenando pasos.
+  //
+  // Se coloca sobre google.script.run (el nativo o el puente de GitHub Pages), así que no hay que tocar cada llamada.
+
+  const ESPERA_ = { n: 0, aviso: null };
+  const ESPERA_TOPE_MS_ = 45000;
+  const ESPERA_AVISO_MS_ = 300;
+  const ES_SALIDA_ = '.btn-cerrar-modal, .btn-cancelar, .btn-cancelar-modal, .aviso-cerrar, .panel-lateral-cerrar, [data-permitir-espera]';
+  const LECTURAS_DE_FONDO_ = ['buscarGlobal', 'registrarActividad', 'registrarAuditoria', 'marcarAvisosVistos',
+    'guardarArchivoEnDrive', 'guardarArchivosMultiplesDesdeDrive'];
+
+  function esLecturaDeFondo_(nombre) {
+    return /^obtener/.test(nombre) || LECTURAS_DE_FONDO_.indexOf(nombre) !== -1;
+  }
+
+  /** Empieza una espera. Devuelve la función que la suelta (solo cuenta una vez). */
+  function esperaEmpezar_() {
+    ESPERA_.n++;
+    const raiz = document.documentElement;
+    raiz.classList.add('esperando');
+    if (!ESPERA_.aviso) ESPERA_.aviso = setTimeout(function () { raiz.classList.add('esperando-vis'); }, ESPERA_AVISO_MS_);
+    let libre = false;
+    const tope = setTimeout(function () { soltar(); }, ESPERA_TOPE_MS_);
+    function soltar() {
+      if (libre) return;
+      libre = true;
+      clearTimeout(tope);
+      ESPERA_.n = Math.max(0, ESPERA_.n - 1);
+      if (!ESPERA_.n) {
+        clearTimeout(ESPERA_.aviso);
+        ESPERA_.aviso = null;
+        raiz.classList.remove('esperando', 'esperando-vis');
+      }
+    }
+    return soltar;
+  }
+
+  function esSalida_(destino) {
+    return !!(destino && destino.closest && destino.closest(ES_SALIDA_));
+  }
+
+  (function frenarMientrasEspera_() {
+    function frenar(e) {
+      if (!ESPERA_.n || !e.isTrusted || esSalida_(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    ['click', 'dblclick', 'auxclick', 'dragstart', 'submit'].forEach(function (tipo) { window.addEventListener(tipo, frenar, true); });
+    window.addEventListener('keydown', function (e) {
+      if (!ESPERA_.n || !e.isTrusted || (e.key !== 'Enter' && e.key !== ' ')) return;
+      if (esSalida_(e.target)) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, summary, [role="button"], [role="link"]')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  })();
+
+  /** Envuelve un ejecutor de google.script.run (con sus with…Handler encadenados) para contar las acciones en curso. */
+  function envolverEjecutor_(original, estado) {
+    estado = estado || { ok: null, ko: null, usuario: undefined, conUsuario: false };
+    const encadenar = {
+      withSuccessHandler: function (fn) { return envolverEjecutor_(original, Object.assign({}, estado, { ok: fn })); },
+      withFailureHandler: function (fn) { return envolverEjecutor_(original, Object.assign({}, estado, { ko: fn })); },
+      withUserObject: function (o) { return envolverEjecutor_(original, Object.assign({}, estado, { usuario: o, conUsuario: true })); }
+    };
+    return new Proxy({}, {
+      get: function (_, nombre) {
+        if (typeof nombre !== 'string') return undefined;
+        if (encadenar[nombre]) return encadenar[nombre];
+        return function () {
+          const args = arguments;
+          const soltar = esLecturaDeFondo_(nombre) ? null : esperaEmpezar_();
+          let ejecutor = original;
+          // Con una acción en curso, los manejadores sueltan la espera antes de seguir. Sin manejador de error propio se
+          // conserva el aviso que daba el puente (cuadro de notificación) para que un fallo no pase en silencio.
+          if (estado.conUsuario) ejecutor = ejecutor.withUserObject(estado.usuario);
+          ejecutor = ejecutor.withSuccessHandler(function () {
+            if (soltar) soltar();
+            if (estado.ok) return estado.ok.apply(this, arguments);
+          });
+          ejecutor = ejecutor.withFailureHandler(function (error) {
+            if (soltar) soltar();
+            if (estado.ko) return estado.ko.apply(this, arguments);
+            console.error('❌ Error API (' + nombre + '):', error);
+            if (typeof showNotification === 'function') showNotification((error && error.message) || 'No se pudo completar la acción.', 'error', 4500);
+          });
+          try {
+            return ejecutor[nombre].apply(ejecutor, args);
+          } catch (e) {
+            if (soltar) soltar();
+            throw e;
+          }
+        };
+      }
+    });
+  }
+
+  (function instalarEspera_() {
+    try {
+      if (!(window.google && google.script && google.script.run)) return;
+      const original = google.script.run;
+      const envuelto = envolverEjecutor_(original);
+      google.script.run = envuelto;
+      if (google.script.run !== envuelto) console.warn('[Espera] No se pudo envolver google.script.run: las acciones no bloquearán la pantalla.');
+    } catch (e) {
+      console.warn('[Espera] No se pudo activar el bloqueo durante las acciones:', e);
+    }
+  })();
+</script>

@@ -279,20 +279,10 @@
       return;
     }
 
-    console.log('🐛 DEBUG subirArchivosComputadoraLote:');
-    console.log('  estadoArchivosCarpeta.ruta =', estadoArchivosCarpeta.ruta);
-    console.log('  ruta.length =', estadoArchivosCarpeta.ruta ? estadoArchivosCarpeta.ruta.length : 'undefined');
-    if (estadoArchivosCarpeta.ruta && estadoArchivosCarpeta.ruta.length > 0) {
-      const ultimoItem = estadoArchivosCarpeta.ruta[estadoArchivosCarpeta.ruta.length - 1];
-      console.log('  último item de ruta =', ultimoItem);
-      console.log('  último item.id =', ultimoItem ? ultimoItem.id : 'undefined');
-    }
-
     const idCarpetaActual = estadoArchivosCarpeta.ruta && estadoArchivosCarpeta.ruta.length
       ? estadoArchivosCarpeta.ruta[estadoArchivosCarpeta.ruta.length - 1].id
       : null;
 
-    console.log('  ➡️  idCarpetaActual final =', idCarpetaActual);
 
     if (!idCarpetaActual) {
       showNotification('Error: no se detectó la carpeta destino', 'error', 3000);
