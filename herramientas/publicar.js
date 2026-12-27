@@ -77,7 +77,7 @@ async function preguntar(texto) {
 // ---------- Datos de producción (se leen del propio código, no se escriben a mano)
 let URL_PRODUCCION;
 if (PRUEBAS) {
-  const archivo = path.join(RAIZ, '.pruebas-gas.config.json');
+  const archivo = require('./ruta-secreta.cjs')(RAIZ, '.pruebas-gas.config.json');
   if (!fs.existsSync(archivo)) fallar('Falta .pruebas-gas.config.json (ver pruebas-gas/README.md).');
   URL_PRODUCCION = JSON.parse(fs.readFileSync(archivo, 'utf8')).webAppUrl;
   if (!URL_PRODUCCION) fallar('Falta webAppUrl en .pruebas-gas.config.json (la URL de la implementación web del proyecto de pruebas).');

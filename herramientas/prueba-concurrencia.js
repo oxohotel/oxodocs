@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ARCHIVO_CONFIG = path.join(__dirname, '..', '.pruebas-gas.config.json');
+const ARCHIVO_CONFIG = require('./ruta-secreta.cjs')(path.join(__dirname, '..'), '.pruebas-gas.config.json');
 if (!fs.existsSync(ARCHIVO_CONFIG)) { console.error('Falta .pruebas-gas.config.json (ver pruebas-gas/README.md).'); process.exit(1); }
 const config = JSON.parse(fs.readFileSync(ARCHIVO_CONFIG, 'utf8'));
 if (!config.webAppUrl || !config.clave) { console.error('La configuración debe incluir webAppUrl y clave.'); process.exit(1); }

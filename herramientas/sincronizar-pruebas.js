@@ -21,7 +21,7 @@ const { execSync } = require('child_process');
 
 const RAIZ = path.join(__dirname, '..');
 const SALIDA = path.join(RAIZ, '.pruebas-gas');
-const ARCHIVO_CONFIG = path.join(RAIZ, '.pruebas-gas.config.json');
+const ARCHIVO_CONFIG = require('./ruta-secreta.cjs')(RAIZ, '.pruebas-gas.config.json');
 const PUSH = process.argv.includes('--push');
 
 function fallar(mensaje) { console.error('\n✖ ' + mensaje + '\n'); process.exit(1); }
